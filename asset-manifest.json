@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "7.3.2",
-  "buildId": "45ae1f6a10691ccfc91ada24",
+  "buildId": "17335692c1ab55dfe8d68800",
   "coreAssets": [
     "./index.html",
     "./manifest.webmanifest",
@@ -241,6 +241,10 @@
       "bytes": 6519,
       "sha256": "97ccef95b90cf6b31c90ccb322cb046e7baff494ec36b6c714c0c529c4d24030"
     },
+    "./ai.html": {
+      "bytes": 117337,
+      "sha256": "2b5c0b12d8d5f52817ebd061a57a02d52d29a516c3320c697d9044470fcc3f93"
+    },
     "./assets/editorial-theme.css": {
       "bytes": 28902,
       "sha256": "8ee5bae8c0b9f9e0c8448b91fd4680a201e3a23ae00a5b80238e1c67dfa60948"
@@ -310,8 +314,8 @@
       "sha256": "92fd8ec5e31294132ed19660dea5a97229e83c2a8500548a4583e897647406b0"
     },
     "./index.html": {
-      "bytes": 437218,
-      "sha256": "52921c01a2882e0ac7c1fe3b31980c754b124c5015b14ac6e42f0c4239bb5619"
+      "bytes": 437321,
+      "sha256": "92dda6413b79bcc88831c4983c9f3682efb59f2ef060b3ac763703061a617d22"
     },
     "./manifest.webmanifest": {
       "bytes": 367,
@@ -319,7 +323,7 @@
     },
     "./service-worker.js": {
       "bytes": 13862,
-      "sha256": "027fc2cbd83f48aa6d2a7514650ef2d5ac72242e6cd4b76871236ab23d757317"
+      "sha256": "66e644038e938b9b9090840c0d787a9a1c48e01de9921f55d424f5b45e854239"
     },
     "./vendor/dompurify/LICENSE": {
       "bytes": 11358,

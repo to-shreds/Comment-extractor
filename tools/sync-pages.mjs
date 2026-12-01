@@ -7,6 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const expectedTopLevel = [
   'THIRD_PARTY_NOTICES.md',
+  'ai.html',
   'asset-manifest.json',
   'assets',
   'index.html',
@@ -62,6 +63,7 @@ await Promise.all([
   requireDirectory(path.join(dist, 'assets')),
   requireDirectory(path.join(dist, 'vendor')),
   requireIdentical('index.html'),
+  requireIdentical('ai.html'),
   requireIdentical('manifest.webmanifest'),
   requireIdentical('THIRD_PARTY_NOTICES.md')
 ]);

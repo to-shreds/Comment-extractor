@@ -47,6 +47,7 @@ await rm(dist, { recursive: true, force: true });
 await mkdir(path.join(dist, 'assets'), { recursive: true });
 
 await copy('index.html', 'index.html');
+await copy('ai.html', 'ai.html');
 await copy('src/workbench.css', 'assets/workbench.css');
 await copy('src/linear-workspace.css', 'assets/linear-workspace.css');
 await copy('src/editorial-theme.css', 'assets/editorial-theme.css');
