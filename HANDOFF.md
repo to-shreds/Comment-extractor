@@ -1,6 +1,13 @@
 # Comment Master Handoff
 
-## Current state
+
+## Optional AI workspace published December 1, 2026
+
+[Comment Master AI workspace](https://to-shreds.github.io/Comment-extractor/ai.html) is available from the More menu. It extracts selected Word XML parts locally, previews the exact request body, and requires fresh affirmative consent after any edit. The page prominently prohibits PHI, confidential material, and privileged communications. The normal Word and PDF workspaces remain local.
+
+Release merge `89d6915a165752116b0e179dd36a7454d59f8443`. Chromium passed 66 existing scenarios and a targeted review and consent scenario with a simulated provider response. The deployed workspace matched the tested bytes. The live providers are tracked in the [Shared AI handoff](https://github.com/to-shreds/Misc/blob/main/SharedAI/HANDOFF.md).
+
+## Core Word and PDF release
 
 **READY.** Comment Master v7.3.2 is published at https://to-shreds.github.io/Comment-extractor/. The canonical source is `to-shreds/Comment-extractor` on `main`. This release makes the Word comments/redlines editor a proper sortable table by default, retains optional List view, and removes the redundant Home introduction.
 
