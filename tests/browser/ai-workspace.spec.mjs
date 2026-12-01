@@ -1,0 +1,48 @@
+import { test, expect } from '@playwright/test';
+import JSZip from 'jszip';
+
+test('Word XML stays local until reviewed and approved and consent resets on edits', async ({page}) => {
+  const zip = new JSZip();
+  zip.file('word/document.xml', '<?xml version="1.0"?>\n<w:document xmlns:w="urn:word"><w:t>Synthetic draft</w:t></w:document>');
+  zip.file('word/comments.xml', '<w:comments xmlns:w="urn:word"><w:comment w:id="1">Synthetic comment</w:comment></w:comments>');
+  zip.file('word/_rels/document.xml.rels', 'excluded-relationship');
+  zip.file('docProps/core.xml', 'excluded-properties');
+  const buffer = await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE'});
+  const requests = [];
+  await page.route('https://jon-apps-ai.vercel.app/api/assist', async route => {
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({json:{provider:'Fixture',result:{answer:'Synthetic review result'}}});
+  });
+  await page.goto('/index.html');
+  await page.getByRole('button',{name:'More',exact:true}).click();
+  const launch = page.getByRole('link',{name:'AI workspace'});
+  await expect(launch).toHaveAttribute('href','ai.html');
+  await page.goto('/ai.html');
+  await expect(page.getByRole('heading',{name:'Do not send PHI, confidential or privileged information'})).toBeVisible();
+  await page.locator('#file').setInputFiles({name:'fixture-name-excluded.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer});
+  await page.getByText('word/comments.xml',{exact:true}).click();
+  await page.locator('#prepare').click();
+  await expect(page.locator('#xml')).toHaveValue(/Synthetic comment/);
+  await expect(page.locator('#xml')).not.toHaveValue(/excluded/);
+  await page.locator('#instruction').fill('Summarize the synthetic comments.');
+  await page.locator('#token').fill('fixture-gateway-access-token-only');
+  await page.getByText('Inspect the exact request body',{exact:true}).click();
+  const expected = JSON.parse(await page.locator('#payload').innerText());
+  expect(expected.context).toBe(await page.locator('#xml').inputValue());
+  expect(expected.instruction).toBe('Summarize the synthetic comments.');
+  expect(JSON.stringify(expected)).not.toContain('fixture-gateway-access-token');
+  await expect(page.locator('#analyze')).toBeDisabled();
+  expect(requests).toHaveLength(0);
+  await page.locator('#consent').check();
+  await page.locator('#instruction').fill('List open synthetic comments.');
+  await expect(page.locator('#consent')).not.toBeChecked();
+  await expect(page.locator('#analyze')).toBeDisabled();
+  await page.locator('#consent').check();
+  await page.locator('#analyze').click();
+  await expect(page.locator('#result')).toHaveText('Synthetic review result');
+  expect(requests).toEqual([{...expected,instruction:'List open synthetic comments.'}]);
+  await expect(page.locator('#consent')).not.toBeChecked();
+  await page.locator('#clear').click();
+  await expect(page.locator('#xml')).toHaveValue('');
+  await expect(page.locator('#token')).toHaveValue('');
+});

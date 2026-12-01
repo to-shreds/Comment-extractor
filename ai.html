@@ -5,9 +5,9 @@
 <title>Comment Master | AI workspace</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f1eb;color:#222e30;font:16px/1.5 system-ui,sans-serif}header{background:#284c4e;color:#fff;padding:17px max(16px,calc((100% - 960px)/2))}header a{color:white}main{max-width:960px;margin:auto;padding:20px 16px}h1{font-size:25px;margin:0}h2{font-size:18px;margin:0 0 10px}section{background:#fff;border:1px solid #cbd2cf;border-radius:12px;padding:18px;margin-bottom:14px}.warning{background:#fff5e5;border-color:#c2843d;color:#563a1e}label{display:block;margin:8px 0;font-weight:600}input[type=file],input[type=password],textarea{width:100%;font:inherit;border:1px solid #acb6b6;padding:9px;border-radius:7px;background:#fff;color:#222e30}textarea{resize:vertical}#xml{font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap}button{background:#284c4e;color:#fff;border:none;border-radius:7px;padding:11px 16px;font:600 15px system-ui;cursor:pointer;margin:5px 5px 5px 0}button:disabled{opacity:.45;cursor:not-allowed}button.secondary{background:#edf1ed;color:#284c4e;border:1px solid #aabbb6}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}#parts{max-height:200px;overflow:auto}.part{font-weight:400;overflow-wrap:anywhere}.part input{margin-right:8px}small{color:#455c5d}.row{display:flex;flex-wrap:wrap;gap:8px}input[type=checkbox]{width:18px;height:18px;vertical-align:middle}#status{min-height:1.5em}
 </style></head><body><header><h1>Comment Master · AI workspace</h1><a href="index.html">Return to local document tools</a></header><main>
-<section class="warning"><h2>Do not send PHI or confidential information</h2><p>This optional workspace sends the XML and instructions you expressly approve to external AI providers (OpenRouter and, if needed, 1min.AI). Do not use it for protected health information, confidential client or employer data, privileged communications, or other sensitive information. XML is not de-identification: document text, comments, tracked changes, reviewer names and deleted text may still identify people or disclose confidential material. Review the actual XML below. The normal Comment Master tools remain local-only.</p></section>
+<section class="warning"><h2>Do not send PHI, confidential or privileged information</h2><p>This optional workspace sends the XML and instructions you expressly approve to external AI providers (OpenRouter and, if needed, 1min.AI). Do not use it for protected health information, confidential client or employer data, privileged communications, or other sensitive information. XML is not de-identification: document text, comments, tracked changes, reviewer names and deleted text may still identify people or disclose confidential material. Review the actual XML below. The normal Comment Master tools remain local-only.</p></section>
 <section><h2>1. Choose a nonconfidential Word document</h2><p>Only selected Word XML parts are extracted locally. The DOCX ZIP package, filename, media, document properties, embedded files and relationships are not uploaded.</p><label for="file">Word document (.docx)</label><input id="file" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><div id="parts"></div><button id="prepare" disabled>Prepare selected XML</button><p id="localStatus" role="status"></p></section>
-<section><h2>2. Review exactly what will be sent</h2><p>Edit or remove any sensitive XML before continuing. If the selection exceeds 100,000 characters, choose fewer parts or paste a smaller, nonconfidential excerpt. No content is truncated silently.</p><label for="xml">XML payload</label><textarea id="xml" rows="13" spellcheck="false" placeholder="Selected Word XML will appear here. You may also paste approved XML."></textarea><small id="count">0 characters</small><label for="instruction">What should the AI do?</label><textarea id="instruction" rows="4" maxlength="2500" placeholder="Summarize the tracked changes by issue, identify unanswered comments, or draft proposed responses."></textarea><label for="token">Personal AI access token</label><input id="token" type="password" maxlength="260" autocomplete="off"><label><input id="consent" type="checkbox"> I reviewed the exact XML and instruction. Neither contains PHI, confidential, privileged, or other sensitive information. I authorize sending this content to the configured external AI providers.</label><button id="analyze" disabled>Send approved XML to AI</button><button id="clear" class="secondary">Clear this workspace</button><p id="status" role="status"></p></section>
+<section><h2>2. Review exactly what will be sent</h2><p>Edit or remove any sensitive XML before continuing. If the selection exceeds 100,000 characters, choose fewer parts or paste a smaller, nonconfidential excerpt. No content is truncated silently.</p><label for="xml">XML payload</label><textarea id="xml" rows="13" spellcheck="false" placeholder="Selected Word XML will appear here. You may also paste approved XML."></textarea><small id="count">0 characters</small><label for="instruction">What should the AI do?</label><textarea id="instruction" rows="4" maxlength="2500" placeholder="Summarize the tracked changes by issue, identify unanswered comments, or draft proposed responses."></textarea><label for="token">Personal AI access token</label><input id="token" type="password" maxlength="260" autocomplete="off"><label><input id="consent" type="checkbox"> I reviewed the exact XML and instruction. Neither contains PHI, confidential, privileged, or other sensitive information. I authorize sending this content to the configured external AI providers.</label><details><summary>Inspect the exact request body</summary><pre id="payload"></pre></details><button id="analyze" disabled>Send approved XML to AI</button><button id="clear" class="secondary">Clear this workspace</button><p id="status" role="status"></p></section>
 <section><h2>3. AI result</h2><p>Suggestions are not applied to your document. Independently verify any legal, factual or editorial conclusions.</p><pre id="result"></pre><button id="copy" class="secondary" disabled>Copy result</button></section>
 </main>
 <script>
@@ -125,7 +125,26 @@ const $=id=>document.getElementById(id);
 let zip=null,generation=0,pending=null;
 const allowed=/^word\/(?:document|comments(?:Extended|Ids|Extensible)?|footnotes|endnotes|header\d+|footer\d+)\.xml$/i;
 const SIZE_LIMIT=2000000;
+function payload(){return {task:'comment-master',instruction:$('instruction').value,context:$('xml').value,consent:true};}
+function readXml(entry,limit){
+ return new Promise((resolve,reject)=>{
+  const stream=entry.internalStream('uint8array');
+  const decoder=new TextDecoder('utf-8',{fatal:true});
+  let size=0,parts=[];
+  stream.on('data',chunk=>{
+   size+=chunk.byteLength;
+   try{
+    if(size>limit)throw Error('Selected XML parts exceed the local preview size limit.');
+    parts.push(decoder.decode(chunk,{stream:true}));
+   }catch(error){stream.pause();parts=[];reject(error);}
+  }).on('error',reject).on('end',()=>{
+   try{parts.push(decoder.decode());resolve({raw:parts.join(''),bytes:size});}catch(error){reject(error);}
+  }).resume();
+ });
+}
 function update(){
+ const preview=$('payload');
+ if(preview.parentElement.open)preview.textContent=JSON.stringify(payload());
  $('count').textContent=$('xml').value.length.toLocaleString()+' characters / 100,000 maximum to send';
  $('analyze').disabled=!!pending||!$('consent').checked||!$('xml').value.trim()||$('xml').value.length>100000||!$('instruction').value.trim()||$('token').value.length<24;
 }
@@ -163,9 +182,9 @@ $('prepare').addEventListener('click',async()=>{
    if(!allowed.test(path))throw Error('Unexpected XML part.');
    const entry=candidate.file(path);const advertised=entry?._data?.uncompressedSize;
    if(!entry||!Number.isFinite(advertised)||advertised<0||advertised>SIZE_LIMIT-total)throw Error('Selected XML parts exceed the local preview size limit. Choose fewer parts.');
-   const raw=await entry.async('string');
+   const {raw,bytes}=await readXml(entry,SIZE_LIMIT-total);
    if(seq!==generation)return;
-   total+=raw.length;if(total>SIZE_LIMIT)throw Error('Selected XML is too large.');
+   total+=bytes;
    if(/<!DOCTYPE|<!ENTITY/i.test(raw))throw Error('DTD and entity declarations are not accepted.');
    pieces.push('<part path="'+path+'">\n'+raw.replace(/^\uFEFF?\s*<\?xml[^?]*\?>\s*/i,'')+'\n</part>');
   }
@@ -176,6 +195,7 @@ $('prepare').addEventListener('click',async()=>{
  finally{if(zip===candidate)$('prepare').disabled=false;update();}
 });
 ['xml','instruction','token'].forEach(id=>$(id).addEventListener('input',invalidate));
+$('payload').parentElement.addEventListener('toggle',update);
 $('consent').addEventListener('change',()=>{if(!$('consent').checked&&pending)invalidate();else update();});
 $('analyze').addEventListener('click',async()=>{
  if($('analyze').disabled||pending)return;
@@ -183,7 +203,7 @@ $('analyze').addEventListener('click',async()=>{
  const controller=new AbortController();pending=controller;const seq=++generation;
  $('result').textContent='';$('copy').disabled=true;$('status').textContent='Sending only the approved XML and instruction…';update();
  try{
-  const data=await PersonalAI.request({task:'comment-master',instruction:$('instruction').value,context:$('xml').value,token:$('token').value,consent:true,signal:controller.signal});
+  const data=await PersonalAI.request({...payload(),token:$('token').value,signal:controller.signal});
   if(seq!==generation)return;
   if(typeof data.result.answer!=='string')throw Error('Invalid review response.');
   $('result').textContent=data.result.answer;$('copy').disabled=false;
