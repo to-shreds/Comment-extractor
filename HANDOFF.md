@@ -1,5 +1,12 @@
 # Comment Master Handoff
 
+## Hosting, December 16, 2026
+
+Open [Comment Master](https://comments.toshreds.com/) through the [private launcher](https://apps.toshreds.com/activate). The former Pages URL returns 404. [Deployment records](https://github.com/to-shreds/infrastructure/blob/main/owner-tools/HANDOFF.md) identify the pinned app files from 9aba5aa371641806bcbf48244e98af5f9856930c and the Cloudflare Worker. This repository remains authoritative. Keep the distinct owner-only Access policy and host, private assets, current user data, and prior browser storage. Do not enable public previews. No new login or credentials belong in client code.
+
+The current deploy passed unsigned access checks and local browser tests. Confirm the interface after an actual owner sign-in. Optional AI is unavailable from this origin under the existing gateway policy. Preserve local workflows and consent. Future updates should verify exact source pins and refresh the reviewed asset package without re-running one-time hostname provisioning.
+
+## Historical notes before migration
 
 ## Optional AI workspace published December 1, 2026
 
