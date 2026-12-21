@@ -1,5 +1,15 @@
 # Comment Master Handoff
 
+## Public document tools | Live | December 20, 2026 ET
+
+[Public Comment Master](https://commentmaster.toshreds.com/) is on the [homepage](https://toshreds.com/). [Owner version](https://comments.toshreds.com/) and its optional AI workspace remain behind the existing access policy. The new public origin neither inherits nor migrates browser data from any existing origin.
+
+[Batch 2 source](https://github.com/to-shreds/infrastructure/commit/1d27bcf2c60bac7327e31c6291546eda99c35ad5) • [Release evidence and recovery](https://github.com/to-shreds/infrastructure/blob/533b71d2b22e18bcb65555928091c93dd68ba99a/utilities/HANDOFF.md). Public Worker toshreds-utilities 5bd6a8f1-a1de-4898-a3cf-9beb60f60fda. Input version 7.3.2 from [this private source](https://github.com/to-shreds/Comment-extractor/tree/4a7e64b72d306bef81e26b13e99f267f5724ef3e), build 17335692c1ab55dfe8d68800. The release excludes ai.html, its navigation, server and saved-session access, private materials, installation, and offline caching. Only manifest-verified browser assets, fonts, dependencies, and notices enter the public build. Keep both source repositories private. Never publish the entire repository or change the original access policy to update this tool.
+
+Anonymous production tests used a disposable DOCX, changed the reviewer name, downloaded a new Word copy, and verified both the updated XML and the exported report. Six display widths passed. Public requests for the AI page and owner endpoints were denied, and the protected site still requires authentication. No personal documents were used. The existing owner-only AI check remains separate.
+
+For a new release, re-audit document code and dependencies, update the pinned build and asset hashes in the private infrastructure utilities directory, then rerun the public and denial tests. To withdraw only the public app, set Comment Master to private in the portal. Leave Comment Master (owner) alone.
+
 ## Hosting, December 16, 2026
 
 Open [Comment Master](https://comments.toshreds.com/) through the [private launcher](https://apps.toshreds.com/activate). The former Pages URL returns 404. [Deployment records](https://github.com/to-shreds/infrastructure/blob/main/owner-tools/HANDOFF.md) identify the pinned app files from 9aba5aa371641806bcbf48244e98af5f9856930c and the Cloudflare Worker. This repository remains authoritative. Keep the distinct owner-only Access policy and host, private assets, current user data, and prior browser storage. Do not enable public previews. No new login or credentials belong in client code.
