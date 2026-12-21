@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#284c4e">
   <meta name="color-scheme" content="light">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>Comment Master v7.3.2</title>
+  <title>Comment Master v7.3.3</title>
   <style>
 :root {
   color-scheme: light;
@@ -344,9 +344,9 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 }
 
   </style>
-  <link rel="stylesheet" href="assets/workbench.css?v=7.3.2">
-  <link rel="stylesheet" href="assets/linear-workspace.css?v=7.3.2">
-  <link rel="stylesheet" href="assets/editorial-theme.css?v=7.3.2">
+  <link rel="stylesheet" href="assets/workbench.css?v=7.3.3">
+  <link rel="stylesheet" href="assets/linear-workspace.css?v=7.3.3">
+  <link rel="stylesheet" href="assets/editorial-theme.css?v=7.3.3">
   <script>
 
 
@@ -658,7 +658,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 (function () {
   'use strict';
 
-  const VERSION = '7.3.2';
+  const VERSION = '7.3.3';
   const WML_TRANSITIONAL = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const WML_STRICT = 'http://purl.oclc.org/ooxml/wordprocessingml/main';
   const WML_NAMESPACES = new Set([WML_TRANSITIONAL, WML_STRICT]);
@@ -1570,6 +1570,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
         });
       });
     });
+    linkCommentDates(items, docState);
     linkCommentReplies(items, docState);
     items.sort((a, b) => compareValues(a.order, b.order) || compareValues(a.uid, b.uid));
     docState.items = items;
@@ -1579,6 +1580,44 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       const valid = new Set(items.map((item) => item.uid));
       state.selected = new Set(Array.from(state.selected).filter((uid) => valid.has(uid)));
     }
+  }
+
+  // Word links the final paragraph to a durable ID. Companion order can differ.
+  function linkCommentDates(items, docState) {
+    const ids = new Map(), records = new Map(), owners = new Map();
+    function add(map, key, value) {
+      if (key) map.set(key, map.has(key) ? null : value);
+    }
+    const id = (node, name) => normalizeParagraphId(attributeByLocalName(node, name));
+    for (const path of docState.parts) {
+      const root = docState.xmlDocs.get(path).documentElement;
+      if (!['commentsIds', 'commentsExtensible'].includes(root.localName)) continue;
+      for (const node of root.children) {
+        const key = id(node, 'durableId');
+        if (node.localName === 'commentId') add(ids, id(node, 'paraId'), key);
+        if (node.localName === 'commentExtensible') add(records, key, {node, path});
+      }
+    }
+    if (!records.size) return;
+    for (const item of items) {
+      if (item.type !== 'com') continue;
+      const paragraphs = findWordElements(item.node, 'p', docState);
+      add(owners, ids.get(id(paragraphs[paragraphs.length - 1], 'paraId')), item);
+    }
+    for (const [key, item] of owners) {
+      const record = records.get(key);
+      if (!record || !item) continue;
+      item.companion = record;
+      const utc = attributeByLocalName(record.node, 'dateUtc');
+      if (utc && Number.isFinite(Date.parse(utc))) {
+        item.date = utc;
+        item.datePresent = true;
+      }
+    }
+  }
+
+  function reviewPaths(item) {
+    return item.companion ? [item.xmlPath, item.companion.path] : [item.xmlPath];
   }
 
   function linkCommentReplies(items, docState) {
@@ -2217,13 +2256,21 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       return;
     }
     if (field === 'author') applyItemField(item, 'author', event.target.value);
-    if (field === 'date') applyItemField(item, 'date', event.target.value ? fromLocalInput(event.target.value) : '');
+    if (field === 'date') return; // Keep focus while editing individual date/time segments.
     populateControls(true);
     renderStats();
     renderMainTable();
   }
 
   function tableBlur(event) {
+    if (event.target.dataset.field === 'date') {
+      if (event.target.validity.badInput) {
+        const item = state.itemByUid.get(event.target.closest('tr').dataset.uid);
+        event.target.value = toLocalInput(item.date);
+        showError(new Error('Incomplete date or time. The original value was kept.'));
+      } else refreshAfterVisibleCommit(commitVisibleEdits());
+      return;
+    }
     const row = event.target.closest('tr[data-uid]');
     if (!row || event.target.dataset.field !== 'text') return;
     const item = state.itemByUid.get(row.dataset.uid);
@@ -2259,10 +2306,11 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       return 0;
     }
     changes.filter(([, field]) => field === 'text').forEach(([item, , value]) => validateReviewTextEdit(item, value));
-    captureUndo('Edit review rows', unique(changes.map(([item]) => item.xmlPath)));
+    captureUndo('Edit review rows', unique(changes.flatMap(([item, field]) => field === 'date' ? reviewPaths(item) : [item.xmlPath])));
     changes.forEach(([item, field, value]) => patchItemField(item, field, value));
     state.pendingEdits = false;
     finishMutation(unique(changes.map(([item]) => item.xmlPath)), 'Review rows updated');
+    if (changes.some(([, field]) => field === 'date')) state.workflowActivity.times = (state.workflowActivity.times || 0) + 1;
     return changes.length;
   }
 
@@ -2297,7 +2345,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
   function applyItemField(item, field, value) {
     if (value === item[field]) return false;
     if (field === 'text') validateReviewTextEdit(item, value);
-    captureUndo(`Edit ${item.label.toLowerCase()} ${field}`, [item.xmlPath]);
+    captureUndo(`Edit ${item.label.toLowerCase()} ${field}`, field === 'date' ? reviewPaths(item) : [item.xmlPath]);
     patchItemField(item, field, value);
     finishMutation([item.xmlPath], `${item.label} ${field} updated`);
     return true;
@@ -2320,6 +2368,17 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
   }
 
   function writeReviewDate(item, value) {
+    if (item.companion) {
+      const { node, path } = item.companion;
+      const attr = Array.from(node.attributes).find((a) => a.localName === 'dateUtc');
+      if (attr) {
+        if (value) attr.value = value;
+        else node.removeAttributeNode(attr);
+      } else if (value) {
+        node.setAttributeNS(node.namespaceURI, (node.prefix || 'w16cex') + ':dateUtc', value);
+      }
+      state.doc.modifiedParts.add(path);
+    }
     const hasUtc = item.type !== 'com' && Boolean(item.dateUtcPresent);
     const hasWordDate = item.type === 'com' || Boolean(item.wDatePresent) || !hasUtc;
     if (hasWordDate) writeWAttribute(item.node, 'date', value, state.doc);
@@ -2410,7 +2469,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
   function applyBatch(rows, label, updater) {
     requireRows(rows);
     const paths = unique(rows.map((item) => item.xmlPath));
-    const undoSnapshot = captureUndo(label, paths);
+    const undoSnapshot = captureUndo(label, unique(rows.flatMap(reviewPaths)));
     let changed = 0;
     rows.forEach((item, index) => { if (updater(item, index) !== false) changed += 1; });
     if (!changed) { discardUndoSnapshot(undoSnapshot); setStatus('No matching values required a change.', true); updateDocumentButtons(); return 0; }
@@ -2641,20 +2700,21 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
   }
 
   function saveDocx() {
+    const strip = Boolean(document.getElementById('linear-strip-metadata')?.checked);
     requireFile();
     refreshAfterVisibleCommit(commitVisibleEdits());
     return withDocumentBusy('Building edited DOCX…', async () => {
       const docToken = state.documentToken;
       const version = state.mutationVersion;
       const outputName = editedDocumentFilename(state.doc.fileName);
-      const blob = await buildDocxBlob();
+      const blob = await buildDocxBlob(strip);
       if (!state.doc || state.documentToken !== docToken) throw new Error('The active document changed while the save was being prepared.');
       saveAs(blob, outputName);
       state.workflowDownloads.document = version;
       if (state.mutationVersion === version) {
         state.dirty = false;
         state.savedMutationVersion = version;
-        state.lastSavedBlob = blob;
+        state.lastSavedBlob = strip ? null : blob;
         state.undo = [];
         state.undoBytes = 0;
         updateDirtyUi();
@@ -2663,10 +2723,10 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     });
   }
 
-  async function buildDocxBlob() {
+  async function buildDocxBlob(strip = false) {
     requireFile();
-    if (!state.doc.modifiedParts.size) return new Blob([state.doc.originalBytes], { type: docxMime() });
-    if (!state.dirty && state.lastSavedBlob) return state.lastSavedBlob;
+    if (!strip && !state.doc.modifiedParts.size) return new Blob([state.doc.originalBytes], { type: docxMime() });
+    if (!strip && !state.dirty && state.lastSavedBlob) return state.lastSavedBlob;
     const serializer = new XMLSerializer();
     const outputZip = await JSZip.loadAsync(state.doc.originalBytes, { checkCRC32: false, createFolders: false });
     state.doc.modifiedParts.forEach((path) => {
@@ -2674,6 +2734,19 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       if (!doc) throw new Error(`Modified XML part ${path} is missing from the in-memory package.`);
       outputZip.file(path, serializer.serializeToString(doc));
     });
+    if (strip) {
+      for (const [path, fields] of [
+        ['docProps/core.xml', ['creator', 'lastModifiedBy', 'created', 'modified', 'revision']],
+        ['docProps/app.xml', ['TotalTime']]
+      ]) {
+        const copy = state.doc.xmlDocs.get(path)?.cloneNode(true);
+        if (!copy) continue;
+        for (const child of Array.from(copy.documentElement.children)) {
+          if (fields.includes(child.localName)) child.remove();
+        }
+        outputZip.file(path, serializer.serializeToString(copy));
+      }
+    }
     const blob = await outputZip.generateAsync({ type: 'blob', mimeType: docxMime(), compression: 'DEFLATE', compressionOptions: { level: 6 }, platform: 'DOS' });
     await validateGeneratedPackage(blob);
     return blob;
@@ -4864,7 +4937,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 })();
 
   </script>
-  <script type="module" src="assets/workbench.js?v=7.3.2"></script>
+  <script type="module" src="assets/workbench.js?v=7.3.3"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -4873,7 +4946,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     <div class="brand-mark" aria-hidden="true">CM</div>
     <div>
       <h1>Comment Master</h1>
-      <p>Local document tools <span class="version">v7.3.2</span></p>
+      <p>Local document tools <span class="version">v7.3.3</span></p>
     </div>
   </div>
   <div class="header-actions">
@@ -5430,7 +5503,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 
 <dialog id="progress-dialog" class="workbench-dialog privacy-dialog" aria-labelledby="progress-title"><div class="dialog-heading"><div><h2 id="progress-title">Working locally</h2><p id="progress-subtitle">Preparing the operation.</p></div></div><div class="dialog-body"><div class="job-progress"><progress id="job-progress" max="100" value="0"></progress><div class="job-progress-row"><span id="job-progress-label">Starting…</span><span id="job-progress-value">0%</span></div></div><div class="button-row" style="justify-content:flex-end;margin-top:16px"><button id="job-cancel" class="btn btn-danger" data-wb-action="cancel-job" type="button">Cancel</button></div></div></dialog>
 
-<footer class="app-footer">Comment Master v7.3.2 · Document processing stays in your browser · <button class="btn btn-light" data-wb-action="privacy" type="button">Privacy</button> · <a href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a></footer>
+<footer class="app-footer">Comment Master v7.3.3 · Document processing stays in your browser · <button class="btn btn-light" data-wb-action="privacy" type="button">Privacy</button> · <a href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a></footer>
 
 </body>
 </html>

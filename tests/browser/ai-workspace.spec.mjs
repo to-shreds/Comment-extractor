@@ -27,6 +27,7 @@ test('Word XML stays local until reviewed and approved and consent resets on edi
   await page.locator('#instruction').fill('Summarize the synthetic comments.');
   await page.locator('#token').fill('fixture-gateway-access-token-only');
   await page.getByText('Inspect the exact request body',{exact:true}).click();
+  await expect(page.locator('#payload')).toHaveText(/Synthetic comment/);
   const expected = JSON.parse(await page.locator('#payload').innerText());
   expect(expected.context).toBe(await page.locator('#xml').inputValue());
   expect(expected.instruction).toBe('Summarize the synthetic comments.');

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "7.3.2",
-  "buildId": "17335692c1ab55dfe8d68800",
+  "version": "7.3.3",
+  "buildId": "1361162a2b5924d6b0cb2d47",
   "coreAssets": [
     "./index.html",
     "./manifest.webmanifest",
@@ -246,8 +246,8 @@
       "sha256": "2b5c0b12d8d5f52817ebd061a57a02d52d29a516c3320c697d9044470fcc3f93"
     },
     "./assets/editorial-theme.css": {
-      "bytes": 28902,
-      "sha256": "8ee5bae8c0b9f9e0c8448b91fd4680a201e3a23ae00a5b80238e1c67dfa60948"
+      "bytes": 29542,
+      "sha256": "db1b03fdda07e384668031960739bb86b53ffdfd58ca570acbc7a6c91484a3f0"
     },
     "./assets/fonts/LICENSE-IBM-Plex-Mono.txt": {
       "bytes": 5299,
@@ -290,8 +290,8 @@
       "sha256": "020cc6580192ee1d185a9d1f8b268055f3245643494d3b2187efe83c4bf21e6a"
     },
     "./assets/linear-workspace.mjs": {
-      "bytes": 32937,
-      "sha256": "6125659cc0327fc8654ecd9c4bcb35bdc8e0086a64adc2ead8246853b3b65c6b"
+      "bytes": 33727,
+      "sha256": "fef68431b72effea139f0095ca131e2a4edd667f51e9d29a5c5990d1d0881e5f"
     },
     "./assets/pdf-engine.mjs": {
       "bytes": 46498,
@@ -303,7 +303,7 @@
     },
     "./assets/workbench-core.mjs": {
       "bytes": 7635,
-      "sha256": "8629aab0e6912e492dc629eb2c674495d26cb6199365e2319166e16a10b39331"
+      "sha256": "ceabb6ef01666bb5acd20411b09c819dd74025b25a52a6bb705005568537753c"
     },
     "./assets/workbench.css": {
       "bytes": 29601,
@@ -311,11 +311,11 @@
     },
     "./assets/workbench.js": {
       "bytes": 159336,
-      "sha256": "92fd8ec5e31294132ed19660dea5a97229e83c2a8500548a4583e897647406b0"
+      "sha256": "f62581a7eece241a5423c1540c32cc1933bb0ace08cd3aed40fcaa7b062269a2"
     },
     "./index.html": {
-      "bytes": 437321,
-      "sha256": "92dda6413b79bcc88831c4983c9f3682efb59f2ef060b3ac763703061a617d22"
+      "bytes": 440640,
+      "sha256": "51e490f3b86ec7fee18c52f42c8de7a2e639be9a1f765c13240198a1cd744045"
     },
     "./manifest.webmanifest": {
       "bytes": 367,
@@ -323,7 +323,7 @@
     },
     "./service-worker.js": {
       "bytes": 13862,
-      "sha256": "66e644038e938b9b9090840c0d787a9a1c48e01de9921f55d424f5b45e854239"
+      "sha256": "6e20a2411226ddea7dae14f890cb1034bb4a692d64a579a8e541477e3ee13ea8"
     },
     "./vendor/dompurify/LICENSE": {
       "bytes": 11358,

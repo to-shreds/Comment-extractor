@@ -684,3 +684,22 @@ tbody tr.selected { background: #e8f0ed; }
 @media (prefers-reduced-motion: reduce) {
   button, .linear-section > summary::after { transition: none; }
 }
+
+.linear-sidebar nav button.has-edits {
+  background: #d8eee5;
+  color: #104b40;
+  font-weight: 700;
+  border-left-color: #18715c;
+}
+.linear-sidebar nav button.has-edits[aria-current="step"] { border-left-color: var(--cm-copper); }
+.linear-sidebar nav button.has-edits small { color: #105844; font-weight: 700; }
+.linear-download .export-privacy {
+  cursor: pointer;
+  margin-top: 16px;
+  padding: 12px 14px;
+  color: #103e36;
+  background: #edf7f2;
+  border-radius: 5px;
+}
+.export-privacy small { display: block; margin-top: 4px; font-size: 12px; line-height: 1.4; }
+.linear-sidebar nav button.has-edits small::before { content: '✓ '; }

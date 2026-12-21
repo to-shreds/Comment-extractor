@@ -7,7 +7,7 @@ let fixture;
 test.beforeAll(async () => { fixture = await createReviewDocx(); });
 async function shell(page) {
   await page.goto('/');
-  await page.waitForFunction(() => window.CommentMasterLinear?.version === '7.3.2');
+  await page.waitForFunction(() => window.CommentMasterLinear?.version === '7.3.3');
 }
 async function jump(page, key) {
   const toggle = page.locator('#linear-sidebar-toggle');
@@ -220,6 +220,8 @@ test('summary appendix preserves every source part and the exact original body X
   await shell(page); await upload(page); await rename(page, 'Preserved Reviewer');
   await openSummary(page); await page.locator('#summary-original').check();
   const combined = await download(page, '#summary-download');
+  // The appendix preserves source properties. Compare it with an unstripped export.
+  await page.locator('#linear-strip-metadata').uncheck();
   const edited = await download(page, '#linear-download-document');
   const a = await JSZip.loadAsync(combined.bytes, { checkCRC32: true });
   const b = await JSZip.loadAsync(edited.bytes, { checkCRC32: true });
@@ -270,3 +272,34 @@ for (const width of [390, 320]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   });
 }
+
+test('Word export keeps modern dates in sync and strips properties per download', async ({page}) => {
+  const source = await JSZip.loadAsync(fixture.buffer);
+  const xml = await source.file('word/comments.xml').async('string');
+  source.file('word/comments.xml', xml.replace('<w:p>', '<w:p xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" w14:paraId="00001234">'));
+  source.file('word/commentsIds.xml', '<c:commentsIds xmlns:c="http://schemas.microsoft.com/office/word/2016/wordml/cid"><c:commentId c:paraId="00001234" c:durableId="1234ABCD"/></c:commentsIds>');
+  source.file('word/commentsExtensible.xml', '<x:commentsExtensible xmlns:x="http://schemas.microsoft.com/office/word/2018/wordml/cex"><x:commentExtensible x:durableId="1234ABCD" x:dateUtc="2026-10-01T11:00:00Z"/></x:commentsExtensible>');
+  await shell(page);
+  await upload(page, {...fixture, buffer: await source.generateAsync({type:'nodebuffer'})});
+  await jump(page,'times');
+  await page.selectOption('#linear-time-scope','comments');
+  await page.selectOption('#linear-time-mode','shift');
+  await page.fill('#linear-time-minutes','-60');
+  const button = page.locator('[data-linear-action="times"]');
+  await button.click();
+  const nav = page.locator('[data-linear-jump="times"]');
+  await expect(nav).toHaveClass(/has-edits/);
+  await page.click('#linear-undo');
+  await expect(nav).not.toHaveClass(/has-edits/);
+  await button.click();
+  await jump(page,'download');
+  await expect(page.locator('#linear-strip-metadata')).toBeChecked();
+  for (const strip of [true,false,true]) {
+    await page.locator('#linear-strip-metadata').setChecked(strip);
+    const doc = await JSZip.loadAsync((await download(page,'#linear-download-document')).bytes);
+    for (const path of ['comments','commentsExtensible']) {
+      expect(await doc.file('word/'+path+'.xml').async('string')).toContain('2026-10-01T10:00:00.000Z');
+    }
+    expect((await doc.file('docProps/core.xml').async('string')).includes('Creator')).toBe(!strip);
+  }
+});

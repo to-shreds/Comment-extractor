@@ -1,4 +1,4 @@
-import { SUMMARY_COLUMNS, buildReviewSummary, summaryRows } from './review-summary.mjs?v=7.3.2';
+import { SUMMARY_COLUMNS, buildReviewSummary, summaryRows } from './review-summary.mjs?v=7.3.3';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -44,7 +44,7 @@ function template() {
       ${section('redlines', mount('redlines'))}
       ${section('inspect', `<p class="linear-help">Inspection does not change your document or visit its links.</p>${[['links','Website links'],['structure','Document checks'],['parts','Word package parts (advanced)']].map(([key,label])=>`<details class="linear-subsection" data-linear-mount="${key}"><summary>${label}</summary>${mount(key)}</details>`).join('')}`)}
       ${section('compare', `<p>Use this working document, including your edits, when comparing or combining copies.</p><div class="linear-button-row"><button class="btn" type="button" data-linear-action="compare">Compare Word documents</button><button class="btn btn-light" type="button" data-linear-action="compare-text">Compare pasted text</button><button class="btn btn-light" type="button" data-linear-action="combine">Combine reviewers’ copies</button></div><p class="linear-help">These create a separate result. They do not replace or reset your working document.</p>`)}
-      <section id="linear-section-download" class="linear-download" aria-labelledby="linear-download-title"><div><p class="linear-eyebrow">WHEN YOU ARE READY</p><h3 id="linear-download-title">Download your results</h3><p>Both downloads use the document as it is now. You can keep editing afterward.</p></div><div class="linear-download-grid"><button id="linear-download-document" type="button" data-linear-action="document" disabled><span class="linear-download-number">1</span><span><strong>Download updated document</strong><small>Your Word file with all applied edits</small><small class="linear-download-state" data-export-status="document">Not downloaded</small></span><span aria-hidden="true">↓</span></button><button id="linear-download-summary" type="button" data-linear-action="summary" disabled><span class="linear-download-number">2</span><span><strong>Download comment/redline summary</strong><small>Choose review types, columns, and document appendix</small><small class="linear-download-state" data-export-status="summary">Not downloaded</small></span><span aria-hidden="true">↓</span></button></div>${feedback('download')}<p class="linear-help">Keep this tab open while working. Edits are held here, not saved to your computer until you download.</p></section>
+      <section id="linear-section-download" class="linear-download" aria-labelledby="linear-download-title"><div><p class="linear-eyebrow">WHEN YOU ARE READY</p><h3 id="linear-download-title">Download your results</h3><p>Both downloads use the document as it is now. You can keep editing afterward.</p></div><label class="linear-check export-privacy"><input type="checkbox" checked id="linear-strip-metadata"><span><strong>Strip document metadata from the Word download</strong><small>Removes the creator, last editor, saved dates, revision number, and editing time. Keeps reviewer names and timestamps.</small></span></label><div class="linear-download-grid"><button id="linear-download-document" type="button" data-linear-action="document" disabled><span class="linear-download-number">1</span><span><strong>Download updated document</strong><small>Your Word file with all applied edits</small><small class="linear-download-state" data-export-status="document">Not downloaded</small></span><span aria-hidden="true">↓</span></button><button id="linear-download-summary" type="button" data-linear-action="summary" disabled><span class="linear-download-number">2</span><span><strong>Download comment/redline summary</strong><small>Choose review types, columns, and document appendix</small><small class="linear-download-state" data-export-status="summary">Not downloaded</small></span><span aria-hidden="true">↓</span></button></div>${feedback('download')}<p class="linear-help">Keep this tab open while working. Edits are held here, not saved to your computer until you download.</p></section>
     </div>
   </div>`;
 }
@@ -114,6 +114,7 @@ export function initLinearWorkspace(api) {
     token=next?.token??null; lastVersion=null; auxiliary={}; extra={};
     $('linear-name-to').value='';$('linear-name-from').replaceChildren();$('linear-time-author').replaceChildren();$('linear-name-from').dataset.options='';$('linear-time-author').dataset.options='';summaryError='';
     $('linear-name-scope').value='all';$('linear-time-scope').value='all';$('linear-time-mode').value='set';
+    $('linear-strip-metadata').checked=true;
     $('linear-time-date').value='';$('linear-time-end').value='';$('linear-time-minutes').value='5';
     $('linear-review-search').value='';$('linear-review-type').value='all';setReviewLayout('table');$('linear-summary-form').reset();
     document.querySelectorAll('.linear-feedback').forEach((p)=>{p.textContent='';p.hidden=true;});
@@ -149,9 +150,12 @@ export function initLinearWorkspace(api) {
     document.querySelectorAll('[data-needs-document]').forEach((n)=>{n.disabled=!active||busy;});
     $('linear-undo').disabled=!active||busy||!data.canUndo;
     $('linear-download-document').disabled=$('linear-download-summary').disabled=!active||busy;
+    $('linear-strip-metadata').disabled=!active||Boolean(busy);
     $('linear-upload').disabled=Boolean(busy);$('linear-extra-exports').disabled=!active||busy;
     for(const [key]of SECTIONS){
-      const used=data?.activity[key];const text=key==='file'?active?'Loaded':'Not loaded':used?'Applied':auxiliary[key]||'Not used';
+      const used=data?.activity[key];
+      document.querySelector(`[data-linear-jump="${key}"]`).classList.toggle('has-edits',Boolean(used));
+      const text=key==='file'?active?'Loaded':'Not loaded':used?'Applied':auxiliary[key]||'Not used';
       document.querySelectorAll(`[data-status-for="${key}"],[data-nav-status="${key}"]`).forEach((n)=>{n.textContent=text;n.dataset.done=String(Boolean(used)||(key==='file'&&active)||auxiliary[key]==='Created');});
     }
     for(const type of ['document','summary']){
@@ -212,6 +216,9 @@ export function initLinearWorkspace(api) {
   },true);
   $('linear-sidebar-toggle').addEventListener('click',()=>{const open=home.classList.toggle('linear-nav-open');$('linear-sidebar-toggle').setAttribute('aria-expanded',String(open));});
   $('linear-name-from').addEventListener('change',nameCount);
+  $('linear-strip-metadata').addEventListener('change',()=>{
+    status('download',$('linear-strip-metadata').checked?'The next Word download will strip common metadata.':'The next Word download will keep the properties in your working copy.');
+  });
   $('linear-time-mode').addEventListener('change',updateTimeFields);
   $('linear-review-search').addEventListener('input',()=>{$('filter-search').value=$('linear-review-search').value;$('filter-search').dispatchEvent(new Event('input',{bubbles:true}));});
   $('linear-review-type').addEventListener('change',()=>{const mode=$('linear-review-type').value;for(const option of $('filter-types').options)option.selected=mode==='all'?false:mode==='comments'?option.value==='com':option.value!=='com';$('filter-types').dispatchEvent(new Event('change',{bubbles:true}));});
@@ -241,6 +248,6 @@ export function initLinearWorkspace(api) {
   // Existing error handling remains authoritative. Surface its message near the file picker.
   new MutationObserver(()=>{if(!$('error-log').hidden&&currentRoute()==='home'){const key=document.activeElement?.closest('[data-linear-section]')?.dataset.linearSection||'file';status(key,$('error-log').textContent,true);$(`linear-section-${key}`).open=true;}}).observe($('error-log'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   new MutationObserver(()=>{const message=$('status').textContent;if(currentRoute()==='home'&&message&&info()){const key=document.activeElement?.closest('[data-linear-section]')?.dataset.linearSection;if(key)status(key,message,$('status').classList.contains('bad'));}}).observe($('status'),{childList:true,subtree:true});
-  window.CommentMasterLinear=Object.freeze({refresh,choose,summaryOptions,version:'7.3.2'});
+  window.CommentMasterLinear=Object.freeze({refresh,choose,summaryOptions,version:'7.3.3'});
   refresh();updateTimeFields();
 }

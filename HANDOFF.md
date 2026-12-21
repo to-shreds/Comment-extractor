@@ -1,5 +1,13 @@
 # Comment Master Handoff
 
+## 7.3.3 | Live | December 21, 2026 ET
+
+One source build 1361162a2b5924d6b0cb2d47. Public [Comment Master](https://commentmaster.toshreds.com/) runs on toshreds-utilities bf016e93-977b-432c-8534-1b9c0a2d84fd. [Owner site](https://comments.toshreds.com/) runs on toshreds-owner-tools 9f580db4-19b1-4c4c-8d0e-9e87e9520fa4. Both confirmed at 100%. These serve distinct asset packages. Keep the owner AI overlay and Access checks out of the public build. No repository visibility changes. The source repository was already public at release.
+
+Applied sections have a green highlight and check. Comment edits synchronize Word dates through paragraph and durable IDs for unambiguous modern records. Inline date editing commits on blur. Word downloads strip creator, last editor, created/modified dates, revision and editing time by default, independently of the working copy. Summary appendices preserve source properties. This is not full anonymization.
+
+Verified legacy suites, 62 unit tests and 68 Chromium tests including a separately rerun asynchronous preview test. Public live checks covered modified asset hashes, synthetic DOCX and report, 46 toolbox operations and denied owner paths. Owner package passed local isolation tests, signed-out live requests redirect to Access. Native Word display and an authenticated owner session remain untested. Next release should build once and verify both targets together. See infrastructure portal/integrated-private utilities/HANDOFF.md for overlay and recovery details.
+
 ## Public document tools | Live | December 20, 2026 ET
 
 [Public Comment Master](https://commentmaster.toshreds.com/) is on the [homepage](https://toshreds.com/). [Owner version](https://comments.toshreds.com/) and its optional AI workspace remain behind the existing access policy. The new public origin neither inherits nor migrates browser data from any existing origin.
