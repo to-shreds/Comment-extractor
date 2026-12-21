@@ -1,5 +1,15 @@
 # Comment Master Handoff
 
+## Comment Master 7.4.0 | December 21, 2026 ET
+
+[Application source](https://github.com/to-shreds/Comment-extractor/commit/f5cd1049de949977d401c5195268303e1258a3e5) · [Benchmark method and results](https://github.com/to-shreds/Comment-extractor/blob/f5cd1049de949977d401c5195268303e1258a3e5/docs/EXPORT-CHECKS.md) · [Public editor](https://commentmaster.toshreds.com/) · [Owner editor](https://comments.toshreds.com/)
+
+One shared release, build 01d0ef0106877f797bb834e3. Both Word export options default on for each new file. The verifier reopens the generated package, checks intended edits, document properties, review identities, numbering and XML, and holds downloads on failure with review, cancel and explicit override. A warning override keeps edits available. No claim of native Word rendering or PHI detection. Saved presets are explicit per-browser, per-origin settings, including any saved names and dates. Working documents and change history remain in memory. Review & undo, change counts and bulk previews are available after opening a file. Category undo refuses conflicting dependencies.
+
+Checked 62 unit tests, both legacy suites, 71 browser scenarios including injected failures, and 21 targeted browser reruns. Local shared-package and protected service tests covered 262 resources, access isolation and consent. Five timed exports after warmup per synthetic file ranged from 170 to 755 ms median verification on Chromium 158. No live owner login or desktop Word test.
+
+[Shared deployment and recovery](https://github.com/to-shreds/infrastructure/blob/a952ea80f51942048db73b3007d261aa5bbe4f16/utilities/HANDOFF.md). Active fd0a8d9b-9535-476c-93b3-e8ac08181931 at 100%. One editor release serves both entry points. Public runtime hashes matched and the live browser verified and downloaded a synthetic Word file, confirmed the renamed reviewer in XML and exported the report. Private AI paths were unavailable publicly and protected URLs redirected to login. Reuse this single release path. Re-run tools/benchmark-word.py when changing export behavior.
+
 ## Shared Comment Master 7.3.3 | Live | December 21, 2026 ET
 
 [Release and verification](https://github.com/to-shreds/infrastructure/blob/60b0ca6b37ec445ad06f0814e400007c1cf05d4b/utilities/HANDOFF.md) · [Application source](https://github.com/to-shreds/Comment-extractor/commit/9901176dfd1eeca0380754b2a2c648d301fc3f2e) · [Public](https://commentmaster.toshreds.com/) · [Protected](https://comments.toshreds.com/) · [Alternate](https://ts-commentmaster.jonathanjablon.workers.dev/)
