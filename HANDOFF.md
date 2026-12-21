@@ -1,5 +1,11 @@
 # Comment Master Handoff
 
+## Shared Comment Master 7.3.3 | Live | December 21, 2026 ET
+
+[Release and verification](https://github.com/to-shreds/infrastructure/blob/60b0ca6b37ec445ad06f0814e400007c1cf05d4b/utilities/HANDOFF.md) · [Application source](https://github.com/to-shreds/Comment-extractor/commit/9901176dfd1eeca0380754b2a2c648d301fc3f2e) · [Public](https://commentmaster.toshreds.com/) · [Protected](https://comments.toshreds.com/) · [Alternate](https://ts-commentmaster.jonathanjablon.workers.dev/)
+
+The owner wants one maintained implementation per tool. Separate directory placement, access policy and runtime ownership. Public, login-required and portal-only links must share the underlying application. No alternate app builds based on where the links appear. The current editor runs from toshreds-utilities 396361ef-f952-4d76-befe-7a132b919392. Owner Worker d979c34f-ca96-4770-80fe-33676a29f224 authenticates before using COMMENT_ASSETS. Both verified at 100%. Only the private AI page remains in the owner comments directory. Changes to the document tools require one utilities release. Retain the binding and private AI gate. No live signed-in test. Earlier two-package release instructions are superseded.
+
 ## 7.3.3 | Live | December 21, 2026 ET
 
 One source build 1361162a2b5924d6b0cb2d47. Public [Comment Master](https://commentmaster.toshreds.com/) runs on toshreds-utilities bf016e93-977b-432c-8534-1b9c0a2d84fd. [Owner site](https://comments.toshreds.com/) runs on toshreds-owner-tools 9f580db4-19b1-4c4c-8d0e-9e87e9520fa4. Both confirmed at 100%. These serve distinct asset packages. Keep the owner AI overlay and Access checks out of the public build. No repository visibility changes. The source repository was already public at release.
