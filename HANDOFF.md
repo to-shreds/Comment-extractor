@@ -1,5 +1,15 @@
 # Comment Master Handoff
 
+## Comment Master 7.4.1 | December 21, 2026 ET
+
+[Application source](https://github.com/to-shreds/Comment-extractor/commit/0d6d1642cf4031043e32b2764d0263ca383336a9) · [Public editor](https://commentmaster.toshreds.com/) · [Owner editor](https://comments.toshreds.com/)
+
+Randomize within a range now takes a local start and a positive duration in minutes, hours, or days. It defaults to one hour and displays the end immediately. Days are 24 elapsed hours. Exact end times remain available, including in existing presets. Preview, apply, and presets use the same calculation.
+
+Build f721791a4a6b9f42a0b0d4cf ships once through toshreds-utilities version e035980f-787d-4994-acfd-ac68fd35a3b9. The owner route consumes the shared assets. Keep that binding intact. Previous utilities version fd0a8d9b-9535-476c-93b3-e8ac08181931.
+
+Both legacy suites, 62 unit tests, 72 browser tests, and shared asset checks passed. Export tests inspected comment and revision dates in Word XML. A saved 90-minute preset applied after a reload kept all 20 sample comments inside the window. The live public export and summary passed. After propagation the checked public assets matched the build. Owner URLs still redirect to Access. No signed-in owner browser test was run. No further release steps are pending.
+
 ## Comment Master 7.4.0 | December 21, 2026 ET
 
 [Application source](https://github.com/to-shreds/Comment-extractor/commit/f5cd1049de949977d401c5195268303e1258a3e5) · [Benchmark method and results](https://github.com/to-shreds/Comment-extractor/blob/f5cd1049de949977d401c5195268303e1258a3e5/docs/EXPORT-CHECKS.md) · [Public editor](https://commentmaster.toshreds.com/) · [Owner editor](https://comments.toshreds.com/)
