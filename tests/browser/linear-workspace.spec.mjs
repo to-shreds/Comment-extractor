@@ -7,7 +7,7 @@ let fixture;
 test.beforeAll(async () => { fixture = await createReviewDocx(); });
 async function shell(page) {
   await page.goto('/');
-  await page.waitForFunction(() => window.CommentMasterLinear?.version === '7.4.0');
+  await page.waitForFunction(() => window.CommentMasterLinear?.version === '7.4.1');
 }
 async function jump(page, key) {
   const toggle = page.locator('#linear-sidebar-toggle');
@@ -309,6 +309,7 @@ test('preview freezes timestamps, applies saved settings, and reverts only dates
   await jump(page,'times');
   await page.selectOption('#linear-time-mode','random');
   await page.fill('#linear-time-date','2026-11-13T11:15');
+  await page.check('#linear-time-exact');
   await page.fill('#linear-time-end','2026-11-13T12:15');
   await page.click('#preview-times');
   const times=await page.locator('#cm-diffs td:last-child').allTextContents();
@@ -388,4 +389,33 @@ test('verification blocks a bad reviewer, missing revision, retained creator, nu
   await page.evaluate(()=>window.invalid=false);
   await page.uncheck('#linear-verify');await download(page,'#linear-download-document');
   await expect(page.locator('#linear-download-feedback')).toContainText('without export verification');
+});
+
+test('duration ranges preview and export both comments and revisions',async({page})=>{
+  await shell(page);await upload(page);await jump(page,'times');
+  await page.selectOption('#linear-time-mode','random');
+  await page.fill('#linear-time-date','2026-12-21T11:00');
+  await expect(page.locator('#linear-time-end')).toBeHidden();
+  await expect(page.locator('#linear-time-unit')).toHaveValue('hours');
+  const start=await page.evaluate(()=>new Date('2026-12-21T11:00').getTime());
+  async function checkEnd(ms){
+    const label=await page.evaluate(t=>new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}),start+ms);
+    await expect(page.locator('#linear-time-until')).toHaveText('Ends '+label);
+  }
+  await checkEnd(3600000);
+  await page.selectOption('#linear-time-unit','days');await checkEnd(86400000);
+  await page.fill('#linear-time-duration','0');
+  await page.click('[data-linear-action="times"]');
+  await expect(page.locator('#linear-times-feedback')).toContainText('positive duration');
+  await page.selectOption('#linear-time-unit','minutes');
+  await page.fill('#linear-time-duration','90');await checkEnd(5400000);
+  await page.click('#preview-times');await page.click('#cm-apply');
+  await jump(page,'download');
+  const doc=await JSZip.loadAsync((await download(page,'#linear-download-document')).bytes);
+  for(const [part,count] of [['comments',1],['document',2]]){
+    const xml=await doc.file('word/'+part+'.xml').async('string');
+    const stamps=Array.from(xml.matchAll(/w:date="([^"]+)"/g),m=>Date.parse(m[1]));
+    expect(stamps).toHaveLength(count);
+    for(const t of stamps)expect(t>=start&&t<=start+5400000).toBe(true);
+  }
 });

@@ -736,3 +736,11 @@ tbody tr.selected { background: #e8f0ed; }
 #cm-review .cm-content input[type=checkbox]{display:inline-block;width:17px;height:17px;min-height:0;flex:none;margin:0;accent-color:var(--cm-petrol)}
 #cm-review .cm-content td, #cm-review .cm-content th{color:#263a35}
 #cm-review .cm-content th{background:#edece7}
+.cm-range {min-width:0}
+.cm-range[hidden],.cm-duration-pair[hidden] {display:none!important}
+.cm-duration-pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px}
+.cm-duration-pair label,.cm-duration-pair input,.cm-duration-pair select {min-width:0;width:100%}
+.cm-range label.cm-exact {display:flex;gap:7px;align-items:center;cursor:pointer;margin:10px 0 0;font-weight:500}
+.cm-range label.cm-exact input {width:16px;height:16px;min-height:0;flex:none;accent-color:var(--cm-petrol);margin:0}
+.cm-range output:not(:empty) {display:block;margin-top:8px;font-size:13px;color:var(--cm-petrol-dark);font-weight:600}
+#linear-section-times .linear-form-grid {align-items:start}

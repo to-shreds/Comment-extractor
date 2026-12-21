@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#284c4e">
   <meta name="color-scheme" content="light">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>Comment Master v7.4.0</title>
+  <title>Comment Master v7.4.1</title>
   <style>
 :root {
   color-scheme: light;
@@ -344,9 +344,9 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 }
 
   </style>
-  <link rel="stylesheet" href="assets/workbench.css?v=7.4.0">
-  <link rel="stylesheet" href="assets/linear-workspace.css?v=7.4.0">
-  <link rel="stylesheet" href="assets/editorial-theme.css?v=7.4.0">
+  <link rel="stylesheet" href="assets/workbench.css?v=7.4.1">
+  <link rel="stylesheet" href="assets/linear-workspace.css?v=7.4.1">
+  <link rel="stylesheet" href="assets/editorial-theme.css?v=7.4.1">
   <script>
 
 
@@ -658,7 +658,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 (function () {
   'use strict';
 
-  const VERSION = '7.4.0';
+  const VERSION = '7.4.1';
   const WML_TRANSITIONAL = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const WML_STRICT = 'http://purl.oclc.org/ooxml/wordprocessingml/main';
   const WML_NAMESPACES = new Set([WML_TRANSITIONAL, WML_STRICT]);
@@ -758,6 +758,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 
   function init() {
     ui = collectUi();
+    ui.timeRange = makeRangeControl('random',ui.randomStart,ui.randomEnd);
     initializeSelects();
     bindEvents();
     renderCombineReviews();
@@ -1422,6 +1423,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     ui.sort2.value = 'date'; ui.sort2Dir.value = 'asc';
     ui.sort3.value = 'author'; ui.sort3Dir.value = 'asc';
     ui.batchScope.value = 'selected'; ui.batchSeqStep.value = '5'; ui.batchShiftAmt.value = '60'; ui.batchShiftUnit.value = 'minutes';
+    ui.timeRange.reset();
     ui.randomOrdered.checked = true; ui.quickScope.value = 'all'; ui.rxScope.value = 'all';
     ui.rxI.checked = ui.rxM.checked = ui.rxS.checked = false;
     ui.exportFormat.value = 'filtered'; ui.exportSummary.checked = false; ui.pageSize.value = '25'; state.pageSize = 25;
@@ -2548,11 +2550,61 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     });
   }
 
+  function randomEndTime(options) {
+    const start = new Date(options.date).getTime();
+    if (!Number.isFinite(start)) throw new Error('Choose a start date and time.');
+    if (options.duration == null) {
+      const end = new Date(options.end).getTime();
+      if (!Number.isFinite(end) || end < start) throw new Error('Choose an end date and time at or after the start.');
+      return end;
+    }
+    const unit = { minutes: 60000, hours: 3600000, days: 86400000 }[options.unit];
+    const elapsed = Math.round(Number(options.duration) * unit);
+    const end = new Date(start + elapsed);
+    if (!(elapsed > 0) || !Number.isFinite(end.getTime()) || end.getUTCFullYear() > 9999)
+      throw new Error('Enter a positive duration that ends before the year 10000.');
+    return end.getTime();
+  }
+
+  function makeRangeControl(prefix, start, end) {
+    const box = document.getElementById(prefix + '-range');
+    box.innerHTML = `
+      <div class="cm-duration-pair">
+        <label>Duration<input type="number" min="0" step="any" inputmode="decimal" id="${prefix}-duration" value="1"></label>
+        <label>Unit<select id="${prefix}-unit"><option value="minutes">Minutes</option><option value="hours" selected>Hours</option><option value="days">Days</option></select></label>
+      </div>
+      <label class="cm-exact"><input type="checkbox" id="${prefix}-exact"> Use an exact end time</label>
+      <output id="${prefix}-until" aria-live="polite"></output>`;
+    const amount = box.querySelector('input[type=number]'), unit = box.querySelector('select');
+    const exact = box.querySelector('input[type=checkbox]'), output = box.querySelector('output');
+    const pair = box.querySelector('.cm-duration-pair'), endLabel = end.closest('label');
+    const options = () => exact.checked ? {end:end.value} : {duration:amount.value,unit:unit.value};
+    function sync() {
+      pair.hidden = exact.checked;
+      endLabel.hidden = box.hidden || !exact.checked;
+      output.textContent = '';
+      if (!start.value || exact.checked) return;
+      try {
+        const date = new Date(randomEndTime({date:start.value,...options()}));
+        output.textContent = 'Ends ' + date.toLocaleString(undefined,{dateStyle:'medium',timeStyle:date.getSeconds()?'medium':'short'});
+      } catch (error) { output.textContent = error.message; }
+    }
+    function reset() {
+      amount.value='1';unit.value='hours';exact.checked=false;end.value='';sync();
+    }
+    start.addEventListener('input',sync);
+    start.addEventListener('change',sync);
+    box.addEventListener('input',sync);
+    box.addEventListener('change',sync);
+    sync();
+    return {options,reset,sync};
+  }
+
   function randomizeDates(commentsOnly) {
     let rows = batchRows();
     if (commentsOnly) rows = rows.filter((item) => item.type === 'com');
     const start = new Date(ui.randomStart.value).getTime();
-    const end = new Date(ui.randomEnd.value).getTime();
+    const end = randomEndTime({date:ui.randomStart.value,...ui.timeRange.options()});
     if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) throw new Error('Choose a valid start and end window.');
     rows = rows.slice();
     if (ui.randomOrdered.checked) {
@@ -5055,7 +5107,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       if (!Number.isFinite(minutes) || minutes < 0 || minutes > 52560000) throw new Error('Enter a valid, nonnegative interval in minutes.');
       values = rows.map((_, index) => new Date(start + index * minutes * 60000).toISOString());
     } else if (mode === 'random') {
-      const start = date(options.date), end = date(options.end);
+      const start = date(options.date), end = randomEndTime(options);
       if (end < start) throw new Error('The end of the date range must follow the start.');
       const times = rows.map(() => Math.round(start + Math.random() * (end - start)));
       if (options.ordered !== false) times.sort((a,b) => a-b);
@@ -5115,6 +5167,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     version: VERSION,
     workflowInfo: () => workflowInfo(),
     workflowRename: (options) => workflowRename(options),
+    makeRangeControl,
     workflowDates: (options) => workflowDates(options),
     workflowRemoveMetadata: () => { const before = state.mutationVersion; wipeMeta(); return state.mutationVersion !== before; },
     workflowExportSummary: (options) => workflowExportSummary(options),
@@ -5201,7 +5254,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 })();
 
   </script>
-  <script type="module" src="assets/workbench.js?v=7.4.0"></script>
+  <script type="module" src="assets/workbench.js?v=7.4.1"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -5210,7 +5263,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     <div class="brand-mark" aria-hidden="true">CM</div>
     <div>
       <h1>Comment Master</h1>
-      <p>Local document tools <span class="version">v7.4.0</span></p>
+      <p>Local document tools <span class="version">v7.4.1</span></p>
     </div>
   </div>
   <div class="header-actions">
@@ -5541,7 +5594,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
           <button class="btn btn-light" data-action="batchClearDate" type="button">Clear dates</button>
           <div class="form-row"><label>Sequential timestamps</label><div class="grid-3"><input id="batch-seq-start" type="datetime-local" step="1" aria-label="Sequential start"><input id="batch-seq-step" type="number" value="5" min="0" step="0.1" aria-label="Minutes between timestamps"><button class="btn" data-action="batchSeq" type="button">Run</button></div></div>
           <div class="form-row"><label>Shift timestamps</label><div class="grid-3"><input id="batch-shift-amt" type="number" value="60" step="0.1" aria-label="Shift amount"><select id="batch-shift-unit" aria-label="Shift unit"><option value="minutes">minutes</option><option value="hours">hours</option><option value="days">days</option></select><button class="btn" data-action="batchShift" type="button">Shift</button></div></div>
-          <div class="form-row"><label>Randomize within a window</label><div class="grid-2"><input id="random-start" type="datetime-local" step="1" aria-label="Random start"><input id="random-end" type="datetime-local" step="1" aria-label="Random end"></div></div>
+          <div class="form-row"><label>Randomize within a window</label><label>Start date and time<input id="random-start" type="datetime-local" step="1" aria-label="Random start"></label><div id="random-range" class="cm-range"></div><label hidden>End date and time<input id="random-end" type="datetime-local" step="1" aria-label="Random end"></label></div>
           <label class="check-row"><input id="random-ordered" type="checkbox" checked> Preserve the current chronological order</label>
           <div class="button-row"><button class="btn" data-action="randomComments" type="button">Comments only</button><button class="btn" data-action="randomAll" type="button">Chosen rows</button></div>
         </section>
@@ -5767,7 +5820,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 
 <dialog id="progress-dialog" class="workbench-dialog privacy-dialog" aria-labelledby="progress-title"><div class="dialog-heading"><div><h2 id="progress-title">Working locally</h2><p id="progress-subtitle">Preparing the operation.</p></div></div><div class="dialog-body"><div class="job-progress"><progress id="job-progress" max="100" value="0"></progress><div class="job-progress-row"><span id="job-progress-label">Starting…</span><span id="job-progress-value">0%</span></div></div><div class="button-row" style="justify-content:flex-end;margin-top:16px"><button id="job-cancel" class="btn btn-danger" data-wb-action="cancel-job" type="button">Cancel</button></div></div></dialog>
 
-<footer class="app-footer">Comment Master v7.4.0 · Document processing stays in your browser · <button class="btn btn-light" data-wb-action="privacy" type="button">Privacy</button> · <a href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a></footer>
+<footer class="app-footer">Comment Master v7.4.1 · Document processing stays in your browser · <button class="btn btn-light" data-wb-action="privacy" type="button">Privacy</button> · <a href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a></footer>
 
 </body>
 </html>

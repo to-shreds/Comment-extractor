@@ -1,4 +1,4 @@
-import { SUMMARY_COLUMNS, buildReviewSummary, summaryRows } from './review-summary.mjs?v=7.4.0';
+import { SUMMARY_COLUMNS, buildReviewSummary, summaryRows } from './review-summary.mjs?v=7.4.1';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -38,7 +38,7 @@ function template() {
       ${section('file', `<div id="linear-file-drop" class="linear-file-drop"><div class="linear-file-symbol" aria-hidden="true">W</div><div><h3>Choose a Word document</h3><p>Use a .docx file or drop it here. Your original file will not be overwritten.</p></div><button id="linear-upload" class="btn btn-primary" type="button" data-wb-action="choose-home-word">Choose Word document</button></div><p id="linear-file-ready" hidden></p>${feedback('file')}<div id="linear-multiple-files" hidden><p>Multiple files selected. Choose a tool below.</p><div id="linear-file-chips"></div><div id="linear-file-suggestions"></div></div>`)}
       ${section('names', `<div class="linear-form-grid"><label>Current name<select id="linear-name-from"></select></label><label>New name<input id="linear-name-to" maxlength="255" autocomplete="off" placeholder="Enter the replacement name"></label>${scope('linear-name-scope')}</div><p id="linear-name-count" class="linear-help"></p><button type="button" class="btn btn-light" data-needs-document id="preview-names">Preview</button> <button class="btn btn-primary" type="button" data-linear-action="names">Apply name change</button>${feedback('names')}`)}
       ${section('review', `<p class="linear-help">Click a name, date, comment, or redlined text to edit it. Changes apply when you leave that field. Formatting-only revisions are read-only.</p><div class="linear-review-filters"><label>Find a review item<input id="linear-review-search" type="search" placeholder="Search text or reviewer names"></label><label>Show<select id="linear-review-type"><option value="all">Comments and redlines</option><option value="comments">Comments only</option><option value="redlines">Redlines only</option></select></label></div><div class="linear-review-display"><p id="linear-review-view-hint" class="linear-review-hint">Select a column heading to sort. Edit names, dates, and review language directly in the table.</p><div class="linear-review-view-switch" role="group" aria-label="Review display"><button type="button" data-linear-review-view="table" aria-pressed="true">Table view</button><button type="button" data-linear-review-view="list" aria-pressed="false">List view</button></div></div>${mount('review')}${feedback('review')}`)}
-      ${section('times', `<div class="linear-form-grid">${scope('linear-time-scope')}<label>Reviewer<select id="linear-time-author"></select></label><label>What to do<select id="linear-time-mode"><option value="set">Set a date and time</option><option value="clear">Remove dates and times</option><option value="shift">Shift existing times</option><option value="sequence">Set times in document order</option><option value="random">Randomize within a range</option></select></label><label id="linear-time-date-wrap">Date and time<input id="linear-time-date" type="datetime-local" step="1"></label><label id="linear-time-minutes-wrap" hidden>Minutes (negative moves earlier)<input id="linear-time-minutes" type="number" value="5" step="0.1"></label><label id="linear-time-end-wrap" hidden>End of range<input id="linear-time-end" type="datetime-local" step="1"></label></div><label class="linear-check" id="linear-time-ordered-wrap" hidden><input id="linear-time-ordered" type="checkbox" checked>Keep generated times in document order</label><p class="linear-help">Dates entered here use your device’s time zone. Comments and redlines remain in the document.</p><button type="button" class="btn btn-light" data-needs-document id="preview-times">Preview</button> <button class="btn btn-primary" type="button" data-linear-action="times">Apply date changes</button>${feedback('times')}`)}
+      ${section('times', `<div class="linear-form-grid">${scope('linear-time-scope')}<label>Reviewer<select id="linear-time-author"></select></label><label>What to do<select id="linear-time-mode"><option value="set">Set a date and time</option><option value="clear">Remove dates and times</option><option value="shift">Shift existing times</option><option value="sequence">Set times in document order</option><option value="random">Randomize within a range</option></select></label><label id="linear-time-date-wrap"><span id="linear-date-caption">Date and time</span><input id="linear-time-date" type="datetime-local" step="1"></label><label id="linear-time-minutes-wrap" hidden>Minutes (negative moves earlier)<input id="linear-time-minutes" type="number" value="5" step="0.1"></label><div id="linear-time-range" class="cm-range" hidden></div><label id="linear-time-end-wrap" hidden>End of range<input id="linear-time-end" type="datetime-local" step="1"></label></div><label class="linear-check" id="linear-time-ordered-wrap" hidden><input id="linear-time-ordered" type="checkbox" checked>Keep generated times in document order</label><p class="linear-help">Dates entered here use your device’s time zone. Comments and redlines remain in the document.</p><button type="button" class="btn btn-light" data-needs-document id="preview-times">Preview</button> <button class="btn btn-primary" type="button" data-linear-action="times">Apply date changes</button>${feedback('times')}`)}
       ${section('metadata', `<p>Remove the document creator, last editor, created/modified dates, revision number, and total editing time.</p><p class="linear-help">Reviewer names, comment dates, tracked changes, and document text are kept. Custom properties and embedded content can be reviewed under Create a clean Word copy.</p><button class="btn btn-primary" type="button" data-linear-action="metadata">Remove common metadata</button>${feedback('metadata')}<details class="linear-subsection" data-linear-mount="metadata"><summary>View or edit individual properties</summary>${mount('metadata')}</details>`)}
       ${section('find', mount('find'))}
       ${section('redlines', mount('redlines'))}
@@ -68,6 +68,7 @@ export function initLinearWorkspace(api) {
   let auxiliary = {}, extra = {}, summaryError = '';
   const info = () => window.CommentMasterWord?.workflowInfo?.();
   const word = () => window.CommentMasterWord;
+  const range = word().makeRangeControl('linear-time',$('linear-time-date'),$('linear-time-end'));
   const status = (key,message,error=false) => {const node=$(`linear-${key}-feedback`);if(node){node.hidden=!message;node.textContent=message||'';node.classList.toggle('error',error);}};
   const currentRoute = () => window.CommentMasterWorkbench?.currentRoute?.() || 'home';
   function markExtra(key,value='Opened'){extra[key]=value;refresh();}
@@ -115,7 +116,7 @@ export function initLinearWorkspace(api) {
     $('linear-name-to').value='';$('linear-name-from').replaceChildren();$('linear-time-author').replaceChildren();$('linear-name-from').dataset.options='';$('linear-time-author').dataset.options='';summaryError='';
     $('linear-name-scope').value='all';$('linear-time-scope').value='all';$('linear-time-mode').value='set';
     $('linear-time-ordered').checked=true; $('linear-verify').checked=true; $('linear-strip-metadata').checked=true;
-    $('linear-time-date').value='';$('linear-time-end').value='';$('linear-time-minutes').value='5';
+    $('linear-time-date').value='';range.reset();$('linear-time-minutes').value='5';
     $('linear-review-search').value='';$('linear-review-type').value='all';setReviewLayout('table');$('linear-summary-form').reset();
     document.querySelectorAll('.linear-feedback').forEach((p)=>{p.textContent='';p.hidden=true;});
     document.querySelectorAll('[data-linear-section]').forEach((d)=>{d.open=d.dataset.linearSection===(next?'names':'file');});
@@ -178,8 +179,16 @@ export function initLinearWorkspace(api) {
   }
   function queueRefresh(){if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;refresh();});}
   function nameCount(){const data=info();const key=$('linear-name-from').value;const entry=data?.authors.find((a)=>a.key===key);$('linear-name-count').textContent=key==='__all__'&&data?`All ${data.authors.length} reviewer names will be replaced.`:entry?`${entry.count} review item${entry.count===1?'':'s'} use this name. The selected activity scope is applied below.`:'Select the existing name you want to replace.';}
-  function updateTimeFields(){const mode=$('linear-time-mode').value;$('linear-time-date-wrap').hidden=['clear','shift'].includes(mode);$('linear-time-minutes-wrap').hidden=!['shift','sequence'].includes(mode);$('linear-time-end-wrap').hidden=$('linear-time-ordered-wrap').hidden=mode!=='random';}
   function summaryOptions(){return{comments:$('summary-comments').checked,redlines:$('summary-redlines').checked,columns:[...document.querySelectorAll('#linear-summary-form input[name="column"]:checked')].map((n)=>n.value),includeOriginal:$('summary-original').checked};}
+  function updateTimeFields(){
+    const mode=$('linear-time-mode').value, random=mode==='random';
+    $('linear-date-caption').textContent=random||mode==='sequence'?'Start date and time':'Date and time';
+    $('linear-time-date-wrap').hidden=['clear','shift'].includes(mode);
+    $('linear-time-minutes-wrap').hidden=!['shift','sequence'].includes(mode);
+    $('linear-time-range').hidden=$('linear-time-ordered-wrap').hidden=!random;
+    if(random)range.sync();
+    else $('linear-time-end-wrap').hidden=true;
+  }
   function validateSummary(){const data=info(),o=summaryOptions();const count=(o.comments?data?.comments||0:0)+(o.redlines?data?.redlines||0:0);const message=!o.comments&&!o.redlines?'Include comments, redlines, or both.':!o.columns.length?'Select at least one column.':!count?'No matching review items in this document.':'';$('summary-validation').textContent=message||summaryError;$('summary-validation').hidden=!(message||summaryError);$('summary-download').disabled=Boolean(message)||localBusy||data?.busy;$('summary-selection-count').textContent=`${count} review items · ${o.columns.length} columns`;$('summary-comments-count').textContent=`(${data?.comments||0})`;$('summary-redlines-count').textContent=`(${data?.redlines||0})`;return!message;}
   const panel=document.createElement('dialog');
   panel.id='cm-review';panel.setAttribute('aria-labelledby','cm-heading');
@@ -256,7 +265,7 @@ export function initLinearWorkspace(api) {
     const result={mode,scope:$('linear-time-scope').value,author:$('linear-time-author').value};
     if(!['clear','shift'].includes(mode))result.date=$('linear-time-date').value;
     if(['sequence','shift'].includes(mode))result.minutes=$('linear-time-minutes').value;
-    if(mode==='random'){result.end=$('linear-time-end').value;result.ordered=$('linear-time-ordered').checked;}
+    if(mode==='random'){Object.assign(result,range.options());result.ordered=$('linear-time-ordered').checked;}
     return result;
   }
   function preview(options,title='Preview changes'){
@@ -349,7 +358,7 @@ export function initLinearWorkspace(api) {
         status('names',n?`Updated ${n} review item${n===1?'':'s'}. You can keep editing in any section.`:'Those names already match. Nothing changed.');
         if(n){$('linear-name-to').value='';$('linear-name-from').dataset.options='';}
       }else if(action==='times'){
-        const n=word().workflowDates({scope:$('linear-time-scope').value,author:$('linear-time-author').value,mode:$('linear-time-mode').value,date:$('linear-time-date').value,end:$('linear-time-end').value,minutes:$('linear-time-minutes').value,ordered:$('linear-time-ordered').checked});
+        const n=word().workflowDates(timeOptions());
         status('times',n?`Updated ${n} review timestamp${n===1?'':'s'}.`:'No timestamps needed a change.');
       }else if(action==='metadata'){
         const changed=word().workflowRemoveMetadata();status('metadata',changed?'Common document metadata removed. Comments, redlines, and review names are kept.':'No metadata changes were applied.');
@@ -412,6 +421,6 @@ export function initLinearWorkspace(api) {
   // Existing error handling remains authoritative. Surface its message near the file picker.
   new MutationObserver(()=>{if(!$('error-log').hidden&&currentRoute()==='home'){const key=document.activeElement?.closest('[data-linear-section]')?.dataset.linearSection||'file';status(key,$('error-log').textContent,true);$(`linear-section-${key}`).open=true;}}).observe($('error-log'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   new MutationObserver(()=>{const message=$('status').textContent;if(currentRoute()==='home'&&message&&info()){const key=document.activeElement?.closest('[data-linear-section]')?.dataset.linearSection;if(key)status(key,message,$('status').classList.contains('bad'));}}).observe($('status'),{childList:true,subtree:true});
-  window.CommentMasterLinear=Object.freeze({refresh,choose,summaryOptions,reviewIssues,version:'7.4.0'});
+  window.CommentMasterLinear=Object.freeze({refresh,choose,summaryOptions,reviewIssues,version:'7.4.1'});
   refresh();updateTimeFields();
 }
