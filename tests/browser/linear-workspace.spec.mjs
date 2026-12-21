@@ -7,7 +7,7 @@ let fixture;
 test.beforeAll(async () => { fixture = await createReviewDocx(); });
 async function shell(page) {
   await page.goto('/');
-  await page.waitForFunction(() => window.CommentMasterLinear?.version === '7.3.3');
+  await page.waitForFunction(() => window.CommentMasterLinear?.version === '7.4.0');
 }
 async function jump(page, key) {
   const toggle = page.locator('#linear-sidebar-toggle');
@@ -302,4 +302,90 @@ test('Word export keeps modern dates in sync and strips properties per download'
     }
     expect((await doc.file('docProps/core.xml').async('string')).includes('Creator')).toBe(!strip);
   }
+});
+
+test('preview freezes timestamps, applies saved settings, and reverts only dates',async({page})=>{
+  await shell(page);await upload(page);
+  await jump(page,'times');
+  await page.selectOption('#linear-time-mode','random');
+  await page.fill('#linear-time-date','2026-11-13T11:15');
+  await page.fill('#linear-time-end','2026-11-13T12:15');
+  await page.click('#preview-times');
+  const times=await page.locator('#cm-diffs td:last-child').allTextContents();
+  expect(times).toHaveLength(3);
+  expect(await page.evaluate(()=>window.CommentMasterWord.workflowInfo().dirty)).toBe(false);
+  await page.click('#cm-apply');
+  await rename(page,'Final Tester');
+  await page.click('#cm-history');
+  expect((await page.locator('#cm-diffs td:last-child').allTextContents()).slice(0,3)).toEqual(times);
+  await page.click('[data-revert="times"]');
+  await expect(page.locator('#cm-diffs tr')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  const doc=await JSZip.loadAsync((await download(page,'#linear-download-document')).bytes);
+  const comments=await doc.file('word/comments.xml').async('string');
+  expect(comments).toContain('Final Tester');
+  expect(comments).toContain('2026-10-01T11:00:00Z');
+  await expect(page.locator('#linear-download-feedback')).toContainText('Verified in');
+  await jump(page,'names');await page.selectOption('#linear-name-from','__all__');
+  await page.fill('#linear-name-to','Preset Tester');
+  await page.click('#cm-presets');await page.fill('#cm-name','Sample');
+  await page.check('#cm-use-time');await page.click('#cm-save');
+  const stored=await page.evaluate(()=>JSON.stringify(localStorage));
+  expect(stored).not.toContain('Please confirm');
+  expect(stored).not.toContain('Linear review.docx');
+  await page.keyboard.press('Escape');
+  await page.reload();await upload(page);await page.click('#cm-presets');
+  await page.click('[data-use="0"]');await expect(page.locator('#cm-diffs tr')).toHaveCount(6);
+  await page.click('#cm-apply');await expect(page.locator('#cm-tally')).toContainText('Reviewer names (3)');
+  const result=await JSZip.loadAsync((await download(page,'#linear-download-document')).bytes);
+  expect(await result.file('word/comments.xml').async('string')).toContain('Preset Tester');
+});
+
+test('find preview and selective undo keep independent changes',async({page})=>{
+  await shell(page);await upload(page);await jump(page,'find');
+  await page.fill('#rx-pattern','confirm');await page.fill('#rx-replace','check');
+  await page.click('#preview-replace');await expect(page.locator('#cm-diffs')).toContainText('Please check');
+  await page.click('#cm-apply');
+  await rename(page,'Reviewer');
+  await page.click('#cm-history');await page.click('[data-revert="names"]');await page.keyboard.press('Escape');
+  const doc=await JSZip.loadAsync((await download(page,'#linear-download-document')).bytes);
+  expect(await doc.file('word/comments.xml').async('string')).toContain('Please check');
+  expect(await doc.file('word/comments.xml').async('string')).toContain('Alex');
+});
+
+test('verification blocks a bad reviewer, missing revision, retained creator, numbering change and malformed XML',async({page})=>{
+  await shell(page);await upload(page);await rename(page,'Final Reviewer');
+  const downloads=[];page.on('download',d=>downloads.push(d));
+  await page.evaluate(()=>{
+    const generate=window.JSZip.prototype.generateAsync;
+    window.JSZip.prototype.generateAsync=async function(...args){
+      const edit=async(path,from,to)=>this.file(path,(await this.file(path).async('string')).replace(from,to));
+      await edit('word/comments.xml','Final Reviewer','Wrong');
+      await edit('word/document.xml',/<w:ins\b.*?<\/w:ins>/,'');
+      await edit('word/document.xml','<w:p>','<w:p><w:pPr><w:numPr><w:numId w:val="99"/></w:numPr></w:pPr>');
+      this.file('docProps/core.xml','<properties><creator>Wrong</creator></properties>');
+      if(window.invalid) this.file('word/header1.xml','<incomplete');
+      return generate.apply(this,args);
+    };
+  });
+  await expect(page.locator('#linear-verify')).toBeChecked();
+  await page.click('#linear-download-document');
+  await page.click('#cm-details');
+  const issues=page.locator('#cm-issues');
+  await expect(issues).toContainText('author did not match');
+  await expect(issues).toContainText('Tracked changes');
+  await expect(issues).toContainText('numbering');
+  await expect(issues).toContainText('creator');
+  expect(downloads).toHaveLength(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#linear-download-feedback')).toContainText('cancelled');
+  await page.evaluate(()=>window.invalid=true);
+  await page.click('#linear-download-document');await page.click('#cm-details');
+  await expect(issues).toContainText('Invalid XML');
+  await download(page,'#cm-override');
+  await expect(page.locator('#linear-download-feedback')).toContainText('warnings');
+  expect(await page.evaluate(()=>window.CommentMasterWord.workflowInfo().dirty)).toBe(true);
+  await page.evaluate(()=>window.invalid=false);
+  await page.uncheck('#linear-verify');await download(page,'#linear-download-document');
+  await expect(page.locator('#linear-download-feedback')).toContainText('without export verification');
 });

@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#284c4e">
   <meta name="color-scheme" content="light">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>Comment Master v7.3.3</title>
+  <title>Comment Master v7.4.0</title>
   <style>
 :root {
   color-scheme: light;
@@ -344,9 +344,9 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 }
 
   </style>
-  <link rel="stylesheet" href="assets/workbench.css?v=7.3.3">
-  <link rel="stylesheet" href="assets/linear-workspace.css?v=7.3.3">
-  <link rel="stylesheet" href="assets/editorial-theme.css?v=7.3.3">
+  <link rel="stylesheet" href="assets/workbench.css?v=7.4.0">
+  <link rel="stylesheet" href="assets/linear-workspace.css?v=7.4.0">
+  <link rel="stylesheet" href="assets/editorial-theme.css?v=7.4.0">
   <script>
 
 
@@ -658,7 +658,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 (function () {
   'use strict';
 
-  const VERSION = '7.3.3';
+  const VERSION = '7.4.0';
   const WML_TRANSITIONAL = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const WML_STRICT = 'http://purl.oclc.org/ooxml/wordprocessingml/main';
   const WML_NAMESPACES = new Set([WML_TRANSITIONAL, WML_STRICT]);
@@ -1372,6 +1372,9 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 
   function commitCandidate(candidate) {
     cancelExternalLinkChecks();
+    pendingChanges=[];
+    candidate.edits=[];
+    candidate.baseline=new Map(unique([...candidate.storyParts,...candidate.commentParts]).map(p=>[p,structure(candidate,candidate.xmlDocs.get(p))]));
     state.doc = candidate;
     state.workflowActivity = {};
     state.workflowDownloads = {};
@@ -1432,7 +1435,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     cancelExternalLinkChecks();
     state.loadToken += 1;
     if (!state.doc) { clearError(); ui.file.value = ''; ui.busyLabel.textContent = 'Working…'; setBusy(false); return; }
-    state.doc = null;
+    pendingChanges=[]; state.doc = null;
     state.workflowActivity = {};
     state.workflowDownloads = {};
     state.workflowContext = '';
@@ -1570,6 +1573,12 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
         });
       });
     });
+    const seenKeys=new Map();
+    for(const item of items){
+      const key=JSON.stringify([item.xmlPath,item.revisionKind,item.id]);
+      const ordinal=seenKeys.get(key)||0;
+      item.recordKey=key+'#'+ordinal;seenKeys.set(key,ordinal+1);
+    }
     linkCommentDates(items, docState);
     linkCommentReplies(items, docState);
     items.sort((a, b) => compareValues(a.order, b.order) || compareValues(a.uid, b.uid));
@@ -2310,7 +2319,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     changes.forEach(([item, field, value]) => patchItemField(item, field, value));
     state.pendingEdits = false;
     finishMutation(unique(changes.map(([item]) => item.xmlPath)), 'Review rows updated');
-    if (changes.some(([, field]) => field === 'date')) state.workflowActivity.times = (state.workflowActivity.times || 0) + 1;
+
     return changes.length;
   }
 
@@ -2352,6 +2361,8 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
   }
 
   function patchItemField(item, field, value) {
+    if(planning){planning.push({item,field,value});return;}
+    if(!replaying)pendingChanges.push(describeField(item,field,value));
     if (field === 'author') {
       writeWAttribute(item.node, 'author', value, state.doc);
       item.author = value;
@@ -2468,6 +2479,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 
   function applyBatch(rows, label, updater) {
     requireRows(rows);
+    if(planning){rows.forEach(updater);return planning.length;}
     const paths = unique(rows.map((item) => item.xmlPath));
     const undoSnapshot = captureUndo(label, unique(rows.flatMap(reviewPaths)));
     let changed = 0;
@@ -2608,7 +2620,212 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     applyBatch(quickRows().filter((item) => item.datePresent || item.date !== ''), 'Quick date clearing', (item) => { patchItemField(item, 'date', ''); return true; });
   }
 
+  const categories = {names:'Reviewer names',times:'Dates and times',review:'Review text',metadata:'Document properties',find:'Find and replace',redlines:'New redlines'};
+  const fieldCategory = {author:'names',date:'times',text:'review'};
+  const xmlString = node => new XMLSerializer().serializeToString(node);
+  const serialDate = v => v ? toHuman(v) : '';
+  const nameOf = item => item.label + ' ' + (item.id || item.uid) + (item.pg ? ' · p. ' + item.pg : '');
+  let planning = null, pendingChanges = [], replaying = false;
+  function describeField(item,field,after) {
+    return {category:fieldCategory[field],key:item.recordKey,path:item.xmlPath,field,label:nameOf(item),before:item[field],after};
+  }
+  function recordChanges(changes) {
+    if (!changes.length) return;
+    const log = state.doc.edits;
+    state.doc.edits = log.concat([changes]);
+  }
+  function changeList() {
+    return state.doc.edits.flat().map(c=>({category:c.category,label:c.label,
+      before:c.field==='date'?serialDate(c.before):c.before,after:c.field==='date'?serialDate(c.after):c.after}));
+  }
+  function restoredCopy(doc,groups) {
+    const next={...doc,xmlDocs:new Map(doc.xmlDocs),modifiedParts:new Set(),edits:groups};
+    for(const path of doc.modifiedParts) next.xmlDocs.set(path,parseXml(doc.xmlText.get(path),path));
+    const selected=state.selected, original=state.doc, index=state.itemByUid;
+    try {
+      state.doc=next; state.selected=new Set(); replaying=true;
+      collectActivity(next);
+      const conflict=()=>{throw Error('A later edit depends on this change. Undo that edit first. Your document is unchanged.');};
+      for(const group of groups){
+        const lookup=new Map(next.items.map(i=>[i.recordKey,i])), nodes=new Map();
+        for(const c of group){
+          if(c.field){
+            const item=lookup.get(c.key);
+            if(!item || (c.field==='text' && item.text!==c.before)) conflict();
+            patchItemField(item,c.field,c.after);
+          }else if(c.category==='metadata'){
+            for(const [path,text] of c.parts){next.xmlDocs.set(path,parseXml(text,path));next.modifiedParts.add(path);}
+          }else if(c.category==='find'){
+            const id=c.path+'|'+c.local;
+            if(!nodes.has(id))nodes.set(id,findWordElements(next.xmlDocs.get(c.path),c.local,next));
+            const node=nodes.get(id)[c.index];
+            if(!node||node.textContent!==c.before)conflict();
+            node.textContent=c.after;updateXmlSpace(node,c.after);next.modifiedParts.add(c.path);
+          }else if(c.category==='redlines'){
+            const p=findWordElements(next.xmlDocs.get(next.mainPart),'p',next)[c.index];
+            if(!p||xmlString(p)!==c.original)conflict();
+            p.replaceWith(p.ownerDocument.importNode(c.result,true));next.modifiedParts.add(next.mainPart);
+          }
+        }
+        collectActivity(next);
+      }
+      readMetadata(next);buildRelationships(next);collectDocumentStats(next);collectFindings(next);
+      return next;
+    }finally{state.doc=original;state.itemByUid=index;state.selected=selected;replaying=false;}
+  }
+  function undoCategory(category) {
+    requireFile(); refreshAfterVisibleCommit(commitVisibleEdits());
+    const groups=state.doc.edits.map(g=>g.filter(c=>c.category!==category)).filter(g=>g.length);
+    if(!categories[category]||!state.doc.edits.some(g=>g.some(c=>c.category===category)))return;
+    const previous=state.doc, next=restoredCopy(previous,groups);
+    if([...previous.modifiedParts].reduce((n,p)=>n+2*xmlString(previous.xmlDocs.get(p)).length,0)>MAX_UNDO_BYTES)
+      throw Error('This change is too large to undo by category safely.');
+    const snapshot=captureUndo('Undo '+categories[category],Array.from(previous.modifiedParts));
+    if(!snapshot)throw Error('This change is too large to undo by category safely.');
+    cancelExternalLinkChecks();
+    state.doc=next; state.itemByUid=next.itemByUid;state.selected.clear();
+    state.workflowActivity={};
+    for(const c of groups.flat())state.workflowActivity[c.category]=1;
+    state.lastRegexRows=groups.flat().filter(c=>c.category==='find').map(c=>[partLabel(c.path),c.before,c.after]);
+    renderRegexRows(state.lastRegexRows);
+    state.mutationVersion++;state.dirty=groups.length>0||state.savedMutationVersion>0;
+    state.lastSavedBlob=null;state.pendingEdits=false;
+    populateControls(false);populateMeta();renderStats();renderMainTable();renderQuickCount();renderActiveSecondary();updateDirtyUi();
+    setStatus(categories[category]+' reverted.',true);
+  }
+  function planChanges(callback) {
+    requireFile();refreshAfterVisibleCommit(commitVisibleEdits());
+    const plan=[];
+    try{planning=plan;callback();}finally{planning=null;}
+    return plan;
+  }
+  function planPreset(options) {
+    const plan=planChanges(()=>{
+      if(options.name)workflowRename(options.name);
+      if(options.time)workflowDates(options.time);
+    });
+    return previewPlan(plan);
+  }
+  function previewPlan(plan){
+    const token=state.documentToken,version=state.mutationVersion;
+    return {rows:plan.map(({item,field,value})=>({...describeField(item,field,value),
+      before:field==='date'?serialDate(item[field]):item[field],after:field==='date'?serialDate(value):value})),
+      apply(){
+        if(token!==state.documentToken||version!==state.mutationVersion)throw Error('The working copy changed. Preview again.');
+        if(!plan.length)return 0;
+        return applyBatch(plan.map(x=>x.item),'Previewed changes',(item,i)=>{patchItemField(item,plan[i].field,plan[i].value);return true;});
+      }};
+  }
+  const stripFields={'docProps/core.xml':['creator','lastModifiedBy','created','modified','revision'],'docProps/app.xml':['TotalTime']};
+  function structure(doc,part) {
+    const byType={};
+    for(const type of ['comment',...REVISION_DEFS.map(d=>d.local)]){
+      const ids=findWordElements(part,type,doc).map(n=>readWAttribute(n,'id',doc).value);
+      if(ids.length)byType[type]=ids;
+    }
+    const numbering=['numId','ilvl'].map(t=>findWordElements(part,t,doc).map(n=>readWAttribute(n,'val',doc).value));
+    return {byType,numbering:JSON.stringify(numbering)};
+  }
+  async function verifyWord(blob,doc,strip){
+    const issues=[], parsed=new Map(), verified={...doc,xmlDocs:parsed};
+    const zip=await JSZip.loadAsync(await blob.arrayBuffer(),{checkCRC32:true,createFolders:false});
+    const wanted=new Set(doc.entryNames);
+    for(const path of new Set(['[Content_Types].xml','_rels/.rels',doc.mainPart]))
+      if(!zip.file(path)&&!wanted.has(path))issues.push('Missing required file · '+path);
+    for(const [path,entry] of Object.entries(zip.files))if(!entry.dir&&!wanted.has(path))issues.push('Unexpected file in the Word package · '+path);
+    let lastYield=performance.now();
+    const additions=doc.edits.flat().filter(c=>c.category==='redlines').length;
+    for(const path of wanted){
+      if(performance.now()-lastYield>55){await new Promise(r=>setTimeout(r,0));lastYield=performance.now();}
+      const entry=zip.file(path);
+      if(!entry){issues.push('Missing file · '+path);continue;}
+      if(!doc.xmlDocs.has(path)){
+        const a=await entry.async('uint8array'),b=await doc.zip.file(path).async('uint8array');
+        if(a.length!==b.length||a.some((x,i)=>x!==b[i]))issues.push('An embedded file changed · '+path);
+        continue;
+      }
+      const text=await entry.async('string');
+      let part;
+      try{part=parseXml(text,path);}catch{issues.push('Invalid XML · '+path);continue;}
+      parsed.set(path,part);
+      const fields=strip&&stripFields[path];
+      let expected=doc.xmlDocs.get(path);
+      if(fields){
+        expected=expected.cloneNode(true);
+        for(const field of fields){
+          if(part.getElementsByTagNameNS('*',field).length)issues.push('Document property still present · '+field);
+          for(const node of Array.from(expected.documentElement.children))if(node.localName===field)node.remove();
+        }
+      }
+      const changed=fields||doc.modifiedParts.has(path);
+      if((changed?xmlString(expected):doc.xmlText.get(path))!==text)
+        issues.push('Contents differ from the expected '+(path==='word/numbering.xml'?'list numbering':path)+'.');
+      if(doc.storyParts.includes(path)||doc.commentParts.includes(path)){
+        const base=doc.baseline.get(path),actual=structure(doc,part);
+        if(base.numbering!==actual.numbering)issues.push('Paragraph numbering or list levels changed · '+path);
+        for(const type of new Set([...Object.keys(base.byType),...Object.keys(actual.byType)])){
+          const original=base.byType[type]||[],ids=actual.byType[type]||[];
+          const extra=path===doc.mainPart&&['ins','del'].includes(type)?additions:0;
+          const tally=new Map();
+          for(const id of ids)tally.set(id,(tally.get(id)||0)+1);
+          for(const id of original)tally.set(id,(tally.get(id)||0)-1);
+          if(ids.length!==original.length+extra||[...tally.values()].some(n=>n<0))
+            issues.push((type==='comment'?'Comments':'Tracked changes ('+type+')')+' · expected '+(original.length+extra)+', found '+ids.length+' or different IDs in '+path+'.');
+        }
+      }
+    }
+    if(parsed.size!==doc.xmlDocs.size)return issues;
+    collectActivity(verified);
+    const lookup=new Map(verified.items.map(i=>[i.recordKey,i]));
+    const intended=new Map(), totals={}, failed={}, replacements=new Map(), textParts=new Set();
+    for(const group of doc.edits)for(const c of group){
+      if(c.field){
+        intended.set(c.field+'|'+c.key,c);
+        if(c.field==='text')textParts.add(c.path);
+      }
+      if(c.category==='find')replacements.set(JSON.stringify([c.path,c.local,c.index]),c);
+    }
+    const textNodes=new Map();
+    for(const c of replacements.values()){
+      if(textParts.has(c.path)||(additions&&c.path===doc.mainPart))continue;
+      const key=c.path+'|'+c.local;
+      if(!textNodes.has(key))textNodes.set(key,findWordElements(parsed.get(c.path),c.local,verified));
+      if(textNodes.get(key)[c.index]?.textContent!==c.after)issues.push('Replacement missing · '+c.label+' in '+c.path+'.');
+    }
+    const replacedParts=new Set([...replacements.values()].map(c=>c.path));
+    for(const item of doc.items){
+      const got=lookup.get(item.recordKey);
+      if(!got){
+        issues.push('Missing '+nameOf(item));
+        for(const field of ['author','date','text'])if(intended.has(field+'|'+item.recordKey)){
+          totals[field]=(totals[field]||0)+1;failed[field]=(failed[field]||0)+1;
+        }
+        continue;
+      }
+      for(const field of ['author','date','text']){
+        const change=intended.get(field+'|'+item.recordKey);
+        const target=change&&(field!=='text'||!replacedParts.has(item.xmlPath))?change.after:item[field];
+        if(change)totals[field]=(totals[field]||0)+1;
+        let mismatch=got[field]!==target;
+        if(field==='date'&&change){
+          const standard=readWAttribute(got.node,'date',verified);
+          const modern=got.companion?.node||got.node;
+          const attr=Array.from(modern.attributes).find(a=>a.localName==='dateUtc');
+          if(standard.present||got.type==='com'||item.wDatePresent)mismatch ||= target?standard.value!==target:standard.present;
+          if(attr||item.companion||item.dateUtcPresent)mismatch ||= target?attr?.value!==target:Boolean(attr);
+        }
+        if(mismatch){
+          if(change)failed[field]=(failed[field]||0)+1;
+          issues.push(nameOf(item)+' · '+field+' did not match in '+item.xmlPath+'.');
+        }
+      }
+    }
+    for(const key of Object.keys(failed))issues.unshift((totals[key]-failed[key])+' of '+totals[key]+' requested '+({author:'reviewer names',date:'timestamps',text:'text edits'})[key]+' matched.');
+    return issues;
+  }
+
   function captureUndo(label, paths) {
+    pendingChanges=[];
     requireFile();
     const targets = unique(paths);
     const estimatedBytes = targets.reduce((sum, path) => sum + 2 * (state.doc.xmlText.get(path) || '').length, 0);
@@ -2623,7 +2840,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     const snapshot = {
       label, parts: new Map(), modifiedParts: new Set(state.doc.modifiedParts), dirty: state.dirty,
       selected: new Set(state.selected), lastSavedBlob: state.lastSavedBlob, bytes: 0,
-      workflowActivity: { ...state.workflowActivity }
+      edits:state.doc.edits, workflowActivity: { ...state.workflowActivity }
     };
     targets.forEach((path) => {
       const doc = state.doc.xmlDocs.get(path);
@@ -2668,6 +2885,9 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     state.dirty = snapshot.dirty;
     state.pendingEdits = false;
     state.lastSavedBlob = snapshot.lastSavedBlob;
+    state.doc.edits=snapshot.edits;
+    state.lastRegexRows=state.doc.edits.flat().filter(c=>c.category==='find').map(c=>[partLabel(c.path),c.before,c.after]);
+    renderRegexRows(state.lastRegexRows);
     state.workflowActivity = { ...(snapshot.workflowActivity || {}) };
     state.mutationVersion += 1;
     cancelExternalLinkChecks();
@@ -2689,7 +2909,11 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 
   function finishMutation(paths, message) {
     const category = state.workflowContext || workflowCategory(message);
-    state.workflowActivity[category] = (state.workflowActivity[category] || 0) + 1;
+    const tags=new Set(pendingChanges.map(c=>c.category));
+    if(!tags.size)tags.add(category);
+    if(category==='review' && /rows updated|updated$/.test(message))tags.add('review');
+    for(const tag of tags)state.workflowActivity[tag]=(state.workflowActivity[tag]||0)+1;
+    recordChanges(pendingChanges);pendingChanges=[];
     paths.forEach((path) => state.doc.modifiedParts.add(path));
     state.mutationVersion += 1;
     state.dirty = true;
@@ -2700,6 +2924,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
   }
 
   function saveDocx() {
+    const verify = document.getElementById('linear-verify')?.checked!==false;
     const strip = Boolean(document.getElementById('linear-strip-metadata')?.checked);
     requireFile();
     refreshAfterVisibleCommit(commitVisibleEdits());
@@ -2707,9 +2932,33 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       const docToken = state.documentToken;
       const version = state.mutationVersion;
       const outputName = editedDocumentFilename(state.doc.fileName);
-      const blob = await buildDocxBlob(strip);
+      const started=performance.now();
+      const blob = await buildDocxBlob(strip,verify);
+      const buildMs=performance.now()-started;
+      let verifyMs=0,issues=[];
+      if(verify){
+        const button=document.querySelector('#linear-download-document strong');
+        const label=button?.textContent;
+        ui.busyLabel.textContent='Verifying document…';
+        if(button)button.textContent='Verifying document…';
+        await new Promise(r=>setTimeout(r,20));
+        const start=performance.now();
+        try{issues=await verifyWord(blob,state.doc,strip);}
+        catch(e){issues=['Could not verify the Word package. '+e.message];}
+        finally{verifyMs=performance.now()-start;if(button)button.textContent=label;}
+      }
+      if(version!==state.mutationVersion)throw Error('Edits changed during export. Please download again.');
+      if(issues.length){
+        const override=await window.CommentMasterLinear?.reviewIssues(issues);
+        if(!override)return {cancelled:true,issues,verifyMs,buildMs};
+        if(state.mutationVersion!==version)throw Error('The document changed. Please verify it again.');
+      }
       if (!state.doc || state.documentToken !== docToken) throw new Error('The active document changed while the save was being prepared.');
       saveAs(blob, outputName);
+      if(issues.length){
+        setStatus('Downloaded with verification warnings. Your edits remain available.',true);
+        return {override:true,issues,verifyMs,buildMs};
+      }
       state.workflowDownloads.document = version;
       if (state.mutationVersion === version) {
         state.dirty = false;
@@ -2720,10 +2969,11 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
         updateDirtyUi();
       }
       setStatus(`Saved ${outputName}. No original file was overwritten.`, true);
+      return {verified:verify,verifyMs,buildMs,issues};
     });
   }
 
-  async function buildDocxBlob(strip = false) {
+  async function buildDocxBlob(strip = false, fullCheck = false) {
     requireFile();
     if (!strip && !state.doc.modifiedParts.size) return new Blob([state.doc.originalBytes], { type: docxMime() });
     if (!strip && !state.dirty && state.lastSavedBlob) return state.lastSavedBlob;
@@ -2748,7 +2998,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       }
     }
     const blob = await outputZip.generateAsync({ type: 'blob', mimeType: docxMime(), compression: 'DEFLATE', compressionOptions: { level: 6 }, platform: 'DOS' });
-    await validateGeneratedPackage(blob);
+    if(!fullCheck)await validateGeneratedPackage(blob);
     return blob;
   }
 
@@ -3034,6 +3284,8 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
         setOrRemoveText(app, 'TotalTime', desired.totalTime, 'TotalTime', app.documentElement.namespaceURI);
       }
     }
+    const parts=paths.map(path=>[path,xmlString(state.doc.xmlDocs.get(path))]);
+    pendingChanges=changes.map(key=>({category:'metadata',label:key,before:state.doc.metadata[key],after:desired[key],parts}));
     finishMutation(paths, `Updated ${changes.length} metadata field${plural(changes.length)}.`);
     readMetadata(state.doc);
     populateMeta();
@@ -3080,7 +3332,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     node.textContent = value;
   }
 
-  function runRegex() {
+  function runRegex(preview=false) {
     requireFile();
     const pattern = ui.rxPattern.value;
     if (!pattern) throw new Error('Enter a regular-expression pattern.');
@@ -3094,12 +3346,13 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       if (scope === 'main' && path !== state.doc.mainPart) return;
       if (scope === 'comments' && !state.doc.commentParts.includes(path)) return;
       const doc = state.doc.xmlDocs.get(path);
-      ['t', 'delText'].forEach((local) => findWordElements(doc, local, state.doc).forEach((node) => {
+      ['t', 'delText'].forEach((local) => findWordElements(doc, local, state.doc).forEach((node,index) => {
         const before = node.textContent || '';
         const after = before.replace(regex, ui.rxReplace.value);
-        if (after !== before) plan.push({ path, node, before, after });
+        if (after !== before) plan.push({ path, node, before, after, index, local, category:'find',label:partLabel(path)+' · '+local+' '+(index+1) });
       }));
     });
+    if(preview)return plan;
     if (!plan.length) {
       state.lastRegexRows = [];
       renderRegexRows([]);
@@ -3108,6 +3361,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     }
     const paths = unique(plan.map((entry) => entry.path));
     captureUndo('Find and replace', paths);
+    pendingChanges=plan.map(({node,...c})=>c);
     plan.forEach((entry) => { entry.node.textContent = entry.after; updateXmlSpace(entry.node, entry.after); });
     state.lastRegexRows = plan.map((entry) => [partLabel(entry.path), entry.before, entry.after]);
     finishMutation(paths, `Replaced text in ${plan.length} Word text node${plural(plan.length)}.`);
@@ -3184,6 +3438,8 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     const date = ui.ghostDate.value ? fromLocalInput(ui.ghostDate.value) : new Date().toISOString();
     if (!confirm('Create one tracked deletion and one tracked insertion for this paragraph?')) return;
     captureUndo('Ghost Writer tracked replacement', [state.doc.mainPart]);
+    const original=xmlString(paragraph),before=paragraph.textContent;
+    const index=findWordElements(state.doc.xmlDocs.get(state.doc.mainPart),'p',state.doc).indexOf(paragraph);
     const runs = Array.from(paragraph.children).filter((child) => child.localName === 'r');
     const deletion = paragraph.ownerDocument.createElementNS(state.doc.wNs, 'w:del');
     writeWAttribute(deletion, 'id', String(nextRevisionId()), state.doc);
@@ -3210,6 +3466,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     updateXmlSpace(text, replacement);
     run.appendChild(text); insertion.appendChild(run);
     paragraph.appendChild(deletion); paragraph.appendChild(insertion);
+    pendingChanges=[{category:'redlines',label:'Paragraph '+(index+1),index,original,result:paragraph.cloneNode(true),before,after:replacement}];
     finishMutation([state.doc.mainPart], 'Tracked replacement created.');
     collectActivity(state.doc);
     collectDocumentStats(state.doc);
@@ -4862,6 +5119,13 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     workflowRemoveMetadata: () => { const before = state.mutationVersion; wipeMeta(); return state.mutationVersion !== before; },
     workflowExportSummary: (options) => workflowExportSummary(options),
     workflowUndo: () => undoLast(),
+    changeList, categories, undoCategory, planPreset,
+    planBatch(action){
+      const choices={batchAuthor,batchReplaceAuthor,batchDate,batchClearDate,batchSeq:batchSequential,batchShift,
+        randomComments:()=>randomizeDates(true),randomAll:()=>randomizeDates(false),quickAuthor,quickDate,quickClearDate};
+      if(Object.hasOwn(choices,action))return previewPlan(planChanges(choices[action]));
+    },
+    previewFind:()=>runRegex(true),applyFind:()=>runRegex(),
     workflowCommit: () => refreshAfterVisibleCommit(commitVisibleEdits()),
     openFile: (file) => loadFile(file),
     close: () => closeDocument(),
@@ -4937,7 +5201,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 })();
 
   </script>
-  <script type="module" src="assets/workbench.js?v=7.3.3"></script>
+  <script type="module" src="assets/workbench.js?v=7.4.0"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -4946,7 +5210,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     <div class="brand-mark" aria-hidden="true">CM</div>
     <div>
       <h1>Comment Master</h1>
-      <p>Local document tools <span class="version">v7.3.3</span></p>
+      <p>Local document tools <span class="version">v7.4.0</span></p>
     </div>
   </div>
   <div class="header-actions">
@@ -5313,7 +5577,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 
     <div id="view-ghost" class="view-section panel" hidden><h2>Tracked replacement</h2><p>Creates a tracked replacement only for structurally simple paragraphs. Complex paragraphs are refused to protect fields, links, bookmarks, drawings, comments, and content controls.</p><div class="form-row"><label for="ghost-list">Paragraph</label><select id="ghost-list" size="10"></select></div><pre class="result-box" id="ghost-selection">Choose a paragraph.</pre><div class="grid-2"><div class="form-row"><label for="ghost-replace">Replacement text</label><textarea id="ghost-replace" rows="5"></textarea></div><div><div class="form-row"><label for="ghost-author">Author</label><input id="ghost-author"></div><div class="form-row"><label for="ghost-date">Date and time</label><input id="ghost-date" type="datetime-local" step="1"></div><button class="btn btn-warning" data-action="ghostInject" type="button">Create tracked replacement</button></div></div></div>
 
-    <div id="view-regex" class="view-section panel" hidden><h2>Find & replace</h2><p>Runs within individual Word text nodes and preserves XML tags, runs, links, fields, and formatting. Matches spanning separate Word runs are deliberately not replaced.</p><div class="grid-2"><div class="form-row"><label for="rx-pattern">Regular expression</label><input id="rx-pattern"></div><div class="form-row"><label for="rx-replace">Replacement</label><input id="rx-replace"></div></div><div class="grid-2"><div class="form-row"><label for="rx-scope">Scope</label><select id="rx-scope"><option value="all">All Word text parts</option><option value="main">Main document only</option><option value="comments">Comment parts only</option></select></div><fieldset class="flags"><legend>Flags</legend><label><input id="rx-i" type="checkbox"> Case-insensitive</label><label><input id="rx-m" type="checkbox"> Multiline</label><label><input id="rx-s" type="checkbox"> Dot matches newline</label></fieldset></div><div class="button-row"><button class="btn" data-action="runRegex" type="button">Run replacement</button><button class="btn btn-light" data-action="clearRegex" type="button">Clear results</button></div><div class="table-wrap"><table><thead><tr><th>Part</th><th>Before</th><th>After</th></tr></thead><tbody id="rx-body"></tbody></table></div></div>
+    <div id="view-regex" class="view-section panel" hidden><h2>Find & replace</h2><p>Runs within individual Word text nodes and preserves XML tags, runs, links, fields, and formatting. Matches spanning separate Word runs are deliberately not replaced.</p><div class="grid-2"><div class="form-row"><label for="rx-pattern">Regular expression</label><input id="rx-pattern"></div><div class="form-row"><label for="rx-replace">Replacement</label><input id="rx-replace"></div></div><div class="grid-2"><div class="form-row"><label for="rx-scope">Scope</label><select id="rx-scope"><option value="all">All Word text parts</option><option value="main">Main document only</option><option value="comments">Comment parts only</option></select></div><fieldset class="flags"><legend>Flags</legend><label><input id="rx-i" type="checkbox"> Case-insensitive</label><label><input id="rx-m" type="checkbox"> Multiline</label><label><input id="rx-s" type="checkbox"> Dot matches newline</label></fieldset></div><div class="button-row"><button class="btn btn-light" id="preview-replace" type="button">Preview</button><button class="btn" data-action="runRegex" type="button">Run replacement</button><button class="btn btn-light" data-action="clearRegex" type="button">Clear results</button></div><div class="table-wrap"><table><thead><tr><th>Part</th><th>Before</th><th>After</th></tr></thead><tbody id="rx-body"></tbody></table></div></div>
 
     <div id="view-meta" class="view-section panel" hidden><h2>Document metadata</h2><p>These controls affect document-level properties only. Comment and tracked-change authorship is never treated as disposable metadata.</p><div class="grid-2"><div class="form-row"><label for="meta-creator">Creator</label><input id="meta-creator"></div><div class="form-row"><label for="meta-lastMod">Last modified by</label><input id="meta-lastMod"></div><div class="form-row"><label for="meta-created">Created</label><input id="meta-created" type="datetime-local" step="1"></div><div class="form-row"><label for="meta-modified">Modified</label><input id="meta-modified" type="datetime-local" step="1"></div><div class="form-row"><label for="meta-time">Total editing time</label><input id="meta-time" type="number" min="0"></div><div class="form-row"><label for="meta-revision">Revision</label><input id="meta-revision"></div></div><div class="button-row"><button class="btn" data-action="applyMeta" type="button">Apply metadata</button><button class="btn btn-danger" data-action="wipeMeta" type="button">Clean common metadata</button></div></div>
 
@@ -5497,13 +5761,13 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
   </section>
 </main>
 
-<dialog id="privacy-dialog" class="workbench-dialog privacy-dialog" aria-labelledby="privacy-title"><div class="dialog-heading"><div><h2 id="privacy-title">Local processing</h2><p>Files stay on this device.</p></div><button class="icon-btn" data-wb-action="close-dialog" type="button" aria-label="Close">×</button></div><div class="dialog-body"><ul class="privacy-points"><li>Document contents are processed in this browser and are not uploaded to Comment Master or a third-party document service.</li><li>Filenames, extracted text, metadata, and document hashes are not transmitted.</li><li>External links found inside documents are listed without being contacted.</li><li>Offline caching stores application code and optional engines, not the documents you open.</li></ul><div class="button-row" style="justify-content:flex-end;margin-top:18px"><button class="btn btn-primary" data-wb-action="close-dialog" type="button">Done</button></div></div></dialog>
+<dialog id="privacy-dialog" class="workbench-dialog privacy-dialog" aria-labelledby="privacy-title"><div class="dialog-heading"><div><h2 id="privacy-title">Local processing</h2><p>Files stay on this device.</p></div><button class="icon-btn" data-wb-action="close-dialog" type="button" aria-label="Close">×</button></div><div class="dialog-body"><ul class="privacy-points"><li>Document contents are processed in this browser and are not uploaded to Comment Master or a third-party document service.</li><li>Filenames, extracted text, metadata, and document hashes are not transmitted.</li><li>Presets you save remain in this browser for this site and can include reviewer names and dates. Delete them under Saved presets.</li><li>External links found inside documents are listed without being contacted.</li><li>Offline caching stores application code and optional engines, not the documents you open.</li></ul><div class="button-row" style="justify-content:flex-end;margin-top:18px"><button class="btn btn-primary" data-wb-action="close-dialog" type="button">Done</button></div></div></dialog>
 
 <dialog id="result-dialog" class="workbench-dialog" aria-labelledby="result-title"><div class="dialog-heading"><div><h2 id="result-title">Result ready</h2><p id="result-subtitle">Review the result and save a new copy.</p></div><button class="icon-btn" data-wb-action="close-dialog" type="button" aria-label="Close">×</button></div><div class="dialog-body"><div id="result-tabs" class="result-tabs" hidden></div><div id="result-navigation" class="button-row result-navigation" hidden><button id="result-prev-change" class="btn btn-light" data-wb-action="result-prev-change" type="button">Previous change</button><output id="result-change-position" aria-live="polite">No textual changes</output><button id="result-next-change" class="btn btn-light" data-wb-action="result-next-change" type="button">Next change</button></div><div id="result-content" class="comparison-preview"></div><div class="button-row" style="justify-content:flex-end;margin-top:14px"><button id="result-secondary-action" class="btn btn-light" type="button" hidden></button><button id="result-download" class="btn btn-primary" type="button">Save result</button></div></div></dialog>
 
 <dialog id="progress-dialog" class="workbench-dialog privacy-dialog" aria-labelledby="progress-title"><div class="dialog-heading"><div><h2 id="progress-title">Working locally</h2><p id="progress-subtitle">Preparing the operation.</p></div></div><div class="dialog-body"><div class="job-progress"><progress id="job-progress" max="100" value="0"></progress><div class="job-progress-row"><span id="job-progress-label">Starting…</span><span id="job-progress-value">0%</span></div></div><div class="button-row" style="justify-content:flex-end;margin-top:16px"><button id="job-cancel" class="btn btn-danger" data-wb-action="cancel-job" type="button">Cancel</button></div></div></dialog>
 
-<footer class="app-footer">Comment Master v7.3.3 · Document processing stays in your browser · <button class="btn btn-light" data-wb-action="privacy" type="button">Privacy</button> · <a href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a></footer>
+<footer class="app-footer">Comment Master v7.4.0 · Document processing stays in your browser · <button class="btn btn-light" data-wb-action="privacy" type="button">Privacy</button> · <a href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a></footer>
 
 </body>
 </html>

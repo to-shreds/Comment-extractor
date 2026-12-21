@@ -1,4 +1,4 @@
-import { SUMMARY_COLUMNS, buildReviewSummary, summaryRows } from './review-summary.mjs?v=7.3.3';
+import { SUMMARY_COLUMNS, buildReviewSummary, summaryRows } from './review-summary.mjs?v=7.4.0';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -34,17 +34,17 @@ function template() {
       <div class="linear-sidebar-footer"><button type="button" data-wb-action="privacy">Privacy and offline use</button><button type="button" data-linear-action="clear">Clear local workspace</button></div></div>
     </aside>
     <div class="linear-content">
-      <div id="linear-document-bar" class="linear-document-bar" hidden><div><strong id="linear-filename"></strong><span id="linear-document-counts"></span></div><div class="linear-document-controls"><span id="linear-save-status" role="status" aria-live="polite"></span><button type="button" id="linear-undo" class="btn btn-light" data-linear-action="undo" disabled>Undo last edit</button></div></div>
+      <div id="linear-document-bar" class="linear-document-bar" hidden><div><strong id="linear-filename"></strong><span id="linear-document-counts"></span></div><div class="linear-document-controls"><span id="linear-save-status" role="status" aria-live="polite"></span><button type="button" class="btn btn-light" id="cm-presets">Saved presets</button><button type="button" class="btn btn-light" id="cm-history">Review &amp; undo</button><button type="button" id="linear-undo" class="btn btn-light" data-linear-action="undo" disabled>Undo last edit</button></div></div>
       ${section('file', `<div id="linear-file-drop" class="linear-file-drop"><div class="linear-file-symbol" aria-hidden="true">W</div><div><h3>Choose a Word document</h3><p>Use a .docx file or drop it here. Your original file will not be overwritten.</p></div><button id="linear-upload" class="btn btn-primary" type="button" data-wb-action="choose-home-word">Choose Word document</button></div><p id="linear-file-ready" hidden></p>${feedback('file')}<div id="linear-multiple-files" hidden><p>Multiple files selected. Choose a tool below.</p><div id="linear-file-chips"></div><div id="linear-file-suggestions"></div></div>`)}
-      ${section('names', `<div class="linear-form-grid"><label>Current name<select id="linear-name-from"></select></label><label>New name<input id="linear-name-to" maxlength="255" autocomplete="off" placeholder="Enter the replacement name"></label>${scope('linear-name-scope')}</div><p id="linear-name-count" class="linear-help"></p><button class="btn btn-primary" type="button" data-linear-action="names">Apply name change</button>${feedback('names')}`)}
+      ${section('names', `<div class="linear-form-grid"><label>Current name<select id="linear-name-from"></select></label><label>New name<input id="linear-name-to" maxlength="255" autocomplete="off" placeholder="Enter the replacement name"></label>${scope('linear-name-scope')}</div><p id="linear-name-count" class="linear-help"></p><button type="button" class="btn btn-light" data-needs-document id="preview-names">Preview</button> <button class="btn btn-primary" type="button" data-linear-action="names">Apply name change</button>${feedback('names')}`)}
       ${section('review', `<p class="linear-help">Click a name, date, comment, or redlined text to edit it. Changes apply when you leave that field. Formatting-only revisions are read-only.</p><div class="linear-review-filters"><label>Find a review item<input id="linear-review-search" type="search" placeholder="Search text or reviewer names"></label><label>Show<select id="linear-review-type"><option value="all">Comments and redlines</option><option value="comments">Comments only</option><option value="redlines">Redlines only</option></select></label></div><div class="linear-review-display"><p id="linear-review-view-hint" class="linear-review-hint">Select a column heading to sort. Edit names, dates, and review language directly in the table.</p><div class="linear-review-view-switch" role="group" aria-label="Review display"><button type="button" data-linear-review-view="table" aria-pressed="true">Table view</button><button type="button" data-linear-review-view="list" aria-pressed="false">List view</button></div></div>${mount('review')}${feedback('review')}`)}
-      ${section('times', `<div class="linear-form-grid">${scope('linear-time-scope')}<label>Reviewer<select id="linear-time-author"></select></label><label>What to do<select id="linear-time-mode"><option value="set">Set a date and time</option><option value="clear">Remove dates and times</option><option value="shift">Shift existing times</option><option value="sequence">Set times in document order</option><option value="random">Randomize within a range</option></select></label><label id="linear-time-date-wrap">Date and time<input id="linear-time-date" type="datetime-local" step="1"></label><label id="linear-time-minutes-wrap" hidden>Minutes (negative moves earlier)<input id="linear-time-minutes" type="number" value="5" step="0.1"></label><label id="linear-time-end-wrap" hidden>End of range<input id="linear-time-end" type="datetime-local" step="1"></label></div><label class="linear-check" id="linear-time-ordered-wrap" hidden><input id="linear-time-ordered" type="checkbox" checked>Keep generated times in document order</label><p class="linear-help">Dates entered here use your device’s time zone. Comments and redlines remain in the document.</p><button class="btn btn-primary" type="button" data-linear-action="times">Apply date changes</button>${feedback('times')}`)}
+      ${section('times', `<div class="linear-form-grid">${scope('linear-time-scope')}<label>Reviewer<select id="linear-time-author"></select></label><label>What to do<select id="linear-time-mode"><option value="set">Set a date and time</option><option value="clear">Remove dates and times</option><option value="shift">Shift existing times</option><option value="sequence">Set times in document order</option><option value="random">Randomize within a range</option></select></label><label id="linear-time-date-wrap">Date and time<input id="linear-time-date" type="datetime-local" step="1"></label><label id="linear-time-minutes-wrap" hidden>Minutes (negative moves earlier)<input id="linear-time-minutes" type="number" value="5" step="0.1"></label><label id="linear-time-end-wrap" hidden>End of range<input id="linear-time-end" type="datetime-local" step="1"></label></div><label class="linear-check" id="linear-time-ordered-wrap" hidden><input id="linear-time-ordered" type="checkbox" checked>Keep generated times in document order</label><p class="linear-help">Dates entered here use your device’s time zone. Comments and redlines remain in the document.</p><button type="button" class="btn btn-light" data-needs-document id="preview-times">Preview</button> <button class="btn btn-primary" type="button" data-linear-action="times">Apply date changes</button>${feedback('times')}`)}
       ${section('metadata', `<p>Remove the document creator, last editor, created/modified dates, revision number, and total editing time.</p><p class="linear-help">Reviewer names, comment dates, tracked changes, and document text are kept. Custom properties and embedded content can be reviewed under Create a clean Word copy.</p><button class="btn btn-primary" type="button" data-linear-action="metadata">Remove common metadata</button>${feedback('metadata')}<details class="linear-subsection" data-linear-mount="metadata"><summary>View or edit individual properties</summary>${mount('metadata')}</details>`)}
       ${section('find', mount('find'))}
       ${section('redlines', mount('redlines'))}
       ${section('inspect', `<p class="linear-help">Inspection does not change your document or visit its links.</p>${[['links','Website links'],['structure','Document checks'],['parts','Word package parts (advanced)']].map(([key,label])=>`<details class="linear-subsection" data-linear-mount="${key}"><summary>${label}</summary>${mount(key)}</details>`).join('')}`)}
       ${section('compare', `<p>Use this working document, including your edits, when comparing or combining copies.</p><div class="linear-button-row"><button class="btn" type="button" data-linear-action="compare">Compare Word documents</button><button class="btn btn-light" type="button" data-linear-action="compare-text">Compare pasted text</button><button class="btn btn-light" type="button" data-linear-action="combine">Combine reviewers’ copies</button></div><p class="linear-help">These create a separate result. They do not replace or reset your working document.</p>`)}
-      <section id="linear-section-download" class="linear-download" aria-labelledby="linear-download-title"><div><p class="linear-eyebrow">WHEN YOU ARE READY</p><h3 id="linear-download-title">Download your results</h3><p>Both downloads use the document as it is now. You can keep editing afterward.</p></div><label class="linear-check export-privacy"><input type="checkbox" checked id="linear-strip-metadata"><span><strong>Strip document metadata from the Word download</strong><small>Removes the creator, last editor, saved dates, revision number, and editing time. Keeps reviewer names and timestamps.</small></span></label><div class="linear-download-grid"><button id="linear-download-document" type="button" data-linear-action="document" disabled><span class="linear-download-number">1</span><span><strong>Download updated document</strong><small>Your Word file with all applied edits</small><small class="linear-download-state" data-export-status="document">Not downloaded</small></span><span aria-hidden="true">↓</span></button><button id="linear-download-summary" type="button" data-linear-action="summary" disabled><span class="linear-download-number">2</span><span><strong>Download comment/redline summary</strong><small>Choose review types, columns, and document appendix</small><small class="linear-download-state" data-export-status="summary">Not downloaded</small></span><span aria-hidden="true">↓</span></button></div>${feedback('download')}<p class="linear-help">Keep this tab open while working. Edits are held here, not saved to your computer until you download.</p></section>
+      <section id="linear-section-download" class="linear-download" aria-labelledby="linear-download-title"><div><p class="linear-eyebrow">WHEN YOU ARE READY</p><h3 id="linear-download-title">Download your results</h3><p>Both downloads use the document as it is now. You can keep editing afterward.</p></div><div class="cm-overview"><span id="cm-tally"></span><button type="button" class="btn btn-light" id="cm-review-all" data-needs-document>Review changes</button></div><div class="cm-options"><label class="linear-check export-privacy"><input type="checkbox" checked id="linear-strip-metadata"><span><strong>Strip document metadata from the Word download</strong><small>Removes the creator, last editor, saved dates, revision number, and editing time. Keeps reviewer names and timestamps.</small></span></label><label class="linear-check export-privacy"><input type="checkbox" checked id="linear-verify"><span><strong>Verify before downloading</strong><small>Reopen the Word copy on this device and check edits, comments, redlines, numbering, and file integrity.</small></span></label></div><div class="linear-download-grid"><button id="linear-download-document" type="button" data-linear-action="document" disabled><span class="linear-download-number">1</span><span><strong>Download updated document</strong><small>Your Word file with all applied edits</small><small class="linear-download-state" data-export-status="document">Not downloaded</small></span><span aria-hidden="true">↓</span></button><button id="linear-download-summary" type="button" data-linear-action="summary" disabled><span class="linear-download-number">2</span><span><strong>Download comment/redline summary</strong><small>Choose review types, columns, and document appendix</small><small class="linear-download-state" data-export-status="summary">Not downloaded</small></span><span aria-hidden="true">↓</span></button></div>${feedback('download')}<p class="linear-help">Keep this tab open while working. Edits are held here, not saved to your computer until you download.</p></section>
     </div>
   </div>`;
 }
@@ -114,7 +114,7 @@ export function initLinearWorkspace(api) {
     token=next?.token??null; lastVersion=null; auxiliary={}; extra={};
     $('linear-name-to').value='';$('linear-name-from').replaceChildren();$('linear-time-author').replaceChildren();$('linear-name-from').dataset.options='';$('linear-time-author').dataset.options='';summaryError='';
     $('linear-name-scope').value='all';$('linear-time-scope').value='all';$('linear-time-mode').value='set';
-    $('linear-strip-metadata').checked=true;
+    $('linear-time-ordered').checked=true; $('linear-verify').checked=true; $('linear-strip-metadata').checked=true;
     $('linear-time-date').value='';$('linear-time-end').value='';$('linear-time-minutes').value='5';
     $('linear-review-search').value='';$('linear-review-type').value='all';setReviewLayout('table');$('linear-summary-form').reset();
     document.querySelectorAll('.linear-feedback').forEach((p)=>{p.textContent='';p.hidden=true;});
@@ -150,6 +150,11 @@ export function initLinearWorkspace(api) {
     document.querySelectorAll('[data-needs-document]').forEach((n)=>{n.disabled=!active||busy;});
     $('linear-undo').disabled=!active||busy||!data.canUndo;
     $('linear-download-document').disabled=$('linear-download-summary').disabled=!active||busy;
+    $('linear-verify').disabled=$('cm-history').disabled=$('cm-presets').disabled=!active||Boolean(busy);
+    if(!active||lastVersion!==data.version){
+      $('cm-tally').textContent=active?describe(word().changeList()):'Choose a Word document to begin.';
+      if(lastVersion!==null&&lastVersion!==data?.version)$('linear-download-feedback').hidden=true;
+    }
     $('linear-strip-metadata').disabled=!active||Boolean(busy);
     $('linear-upload').disabled=Boolean(busy);$('linear-extra-exports').disabled=!active||busy;
     for(const [key]of SECTIONS){
@@ -176,6 +181,163 @@ export function initLinearWorkspace(api) {
   function updateTimeFields(){const mode=$('linear-time-mode').value;$('linear-time-date-wrap').hidden=['clear','shift'].includes(mode);$('linear-time-minutes-wrap').hidden=!['shift','sequence'].includes(mode);$('linear-time-end-wrap').hidden=$('linear-time-ordered-wrap').hidden=mode!=='random';}
   function summaryOptions(){return{comments:$('summary-comments').checked,redlines:$('summary-redlines').checked,columns:[...document.querySelectorAll('#linear-summary-form input[name="column"]:checked')].map((n)=>n.value),includeOriginal:$('summary-original').checked};}
   function validateSummary(){const data=info(),o=summaryOptions();const count=(o.comments?data?.comments||0:0)+(o.redlines?data?.redlines||0:0);const message=!o.comments&&!o.redlines?'Include comments, redlines, or both.':!o.columns.length?'Select at least one column.':!count?'No matching review items in this document.':'';$('summary-validation').textContent=message||summaryError;$('summary-validation').hidden=!(message||summaryError);$('summary-download').disabled=Boolean(message)||localBusy||data?.busy;$('summary-selection-count').textContent=`${count} review items · ${o.columns.length} columns`;$('summary-comments-count').textContent=`(${data?.comments||0})`;$('summary-redlines-count').textContent=`(${data?.redlines||0})`;return!message;}
+  const panel=document.createElement('dialog');
+  panel.id='cm-review';panel.setAttribute('aria-labelledby','cm-heading');
+  document.body.append(panel);
+  let onDismiss=null;
+  function dismiss(){
+    const done=onDismiss;onDismiss=null;
+    panel.close();panel.replaceChildren();done?.(false);
+  }
+  panel.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+  function show(title,body,buttons=''){
+    panel.innerHTML=`<div class="cm-head"><h2 id="cm-heading">${esc(title)}</h2><button type="button" class="btn" data-dismiss aria-label="Close">×</button></div><div class="cm-content">${body}</div><p id="cm-error" role="alert" hidden></p><div class="cm-actions">${buttons}<button class="btn btn-light" data-dismiss type="button">Close</button></div>`;
+    panel.querySelectorAll('[data-dismiss]').forEach(b=>b.onclick=dismiss);
+    if(!panel.open)panel.showModal();
+    panel.querySelector('.cm-content').scrollTop=0;
+  }
+  function problem(error){
+    $('cm-error').hidden=false;$('cm-error').textContent=error.message||String(error);
+  }
+  const actionButton=(id,title,primary=false)=>`<button type="button" class="btn ${primary?'btn-primary':'btn-light'}" id="${id}">${esc(title)}</button>`;
+  function reviewIssues(issues){
+    return new Promise(resolve=>{
+      onDismiss=resolve;
+      show('Verification found '+issues.length+' issue'+(issues.length===1?'':'s'),
+        '<p>No file has been downloaded. Your edits are still here.</p><strong>'+esc(issues[0])+'</strong><ol id="cm-issues" hidden></ol>',
+        actionButton('cm-details','Review issues',true)+actionButton('cm-override','Download anyway'));
+      $('cm-details').onclick=()=>{
+        $('cm-issues').hidden=false;
+        $('cm-issues').innerHTML=issues.map(i=>'<li>'+esc(i)+'</li>').join('');
+        $('cm-details').hidden=true;
+      };
+      $('cm-override').onclick=()=>{onDismiss=null;dismiss();resolve(true);};
+    });
+  }
+  function counts(rows){
+    const m=new Map();
+    for(const c of rows)m.set(c.category,(m.get(c.category)||0)+1);
+    return [...m.entries()];
+  }
+  function describe(rows){
+    return counts(rows).map(([k,n])=>word().categories[k]+' ('+n+')').join(' · ')||'No edits applied';
+  }
+  function displayRows(rows,title,apply=null,extra=''){
+    const groups=counts(rows);
+    show(title,`<p>${esc(describe(rows))}</p>${extra}
+      <div class="cm-tags">${apply?'':groups.map(([key])=>`<button type="button" class="btn btn-light" data-revert="${key}">Undo ${esc(word().categories[key].toLowerCase())}</button>`).join('')}</div>
+      ${rows.length?'<table><thead><tr><th>Item</th><th>Before</th><th>After</th></tr></thead><tbody id="cm-diffs"></tbody></table><button type="button" class="btn" id="cm-more">Show more</button>':''}`,
+      apply?actionButton('cm-apply','Apply changes',true):'');
+    let shown=0;
+    function more(){
+      const list=rows.slice(shown,shown+100);
+      $('cm-diffs').insertAdjacentHTML('beforeend',list.map(c=>`<tr><td><strong>${esc(c.label)}</strong><small>${esc(word().categories[c.category])}</small></td><td>${esc(c.before||'∅')}</td><td>${esc(c.after||'∅')}</td></tr>`).join(''));
+      shown+=list.length;$('cm-more').hidden=shown>=rows.length;
+    }
+    if(rows.length){more();$('cm-more').onclick=more;}
+    if(apply)$('cm-apply').onclick=()=>{try{apply();dismiss();refresh();}catch(e){problem(e);}};
+    for(const b of panel.querySelectorAll('[data-revert]'))b.onclick=()=>{
+      try{
+        word().undoCategory(b.dataset.revert);refresh();openChanges();
+        document.querySelectorAll('.linear-feedback').forEach(n=>n.hidden=true);
+      }catch(e){problem(e);}
+    };
+  }
+  function openChanges(){
+    word().workflowCommit();
+    displayRows(word().changeList(),'Changes since opening',null,
+      '<p>Edits are listed in order. Undo removes every edit in that category. Export options affect the Word download only.</p><p>'+esc(optionsText(exportOptions()))+'</p>');
+  }
+  const exportOptions=()=>({strip:$('linear-strip-metadata').checked,verify:$('linear-verify').checked});
+  const optionsText=o=>(o.strip?'Strip common properties':'Keep current properties')+' · '+(o.verify?'Verify before download':'Verification off');
+  const nameOptions=()=>({from:$('linear-name-from').value,name:$('linear-name-to').value.trim(),scope:$('linear-name-scope').value});
+  function timeOptions(){
+    const mode=$('linear-time-mode').value;
+    const result={mode,scope:$('linear-time-scope').value,author:$('linear-time-author').value};
+    if(!['clear','shift'].includes(mode))result.date=$('linear-time-date').value;
+    if(['sequence','shift'].includes(mode))result.minutes=$('linear-time-minutes').value;
+    if(mode==='random'){result.end=$('linear-time-end').value;result.ordered=$('linear-time-ordered').checked;}
+    return result;
+  }
+  function preview(options,title='Preview changes'){
+    if(options.name?.from==='__pick__')throw Error('Choose a reviewer first.');
+    const plan=word().planPreset(options);
+    if(!plan.rows.length&&!options.output)throw Error('No matching values need a change.');
+    displayRows(plan.rows,title,()=>{
+      plan.apply();
+      if(options.output){$('linear-verify').checked=options.output.verify!==false;$('linear-strip-metadata').checked=options.output.strip!==false;}
+      status('download','Applied '+plan.rows.length+' field changes. '+optionsText(exportOptions())+'.');
+    },options.output?'<p>'+esc(optionsText(options.output))+'</p>':'');
+  }
+  const presetKey='cm.settings.1';
+  function saved(){
+    const data=JSON.parse(localStorage.getItem(presetKey)||'[]');
+    if(!Array.isArray(data))throw Error('Saved presets could not be read.');
+    return data;
+  }
+  function presets(){
+    show('Saved presets',`<p>Saved in this browser on this site. Presets can include reviewer names and dates. Document text and files are never saved here.</p>
+    <div id="cm-saved"></div>
+    <h3>Save current settings</h3><p>Set up the sections you want first, then choose which settings to keep. Reviewer filters use the names before the preset runs.</p>
+    <label>Preset name<input id="cm-name" maxlength="60" autocomplete="off"></label>
+    <label><input type="checkbox" id="cm-use-name" ${nameOptions().name?'checked':''}> Change names</label>
+    <label><input type="checkbox" id="cm-use-time"> Update dates and times</label>
+    <label><input type="checkbox" id="cm-use-output" checked> Word export settings</label>`,actionButton('cm-save','Save preset',true));
+    let list;
+    try{list=saved();}catch{problem('Allow browser storage to save presets on this site.');$('cm-save').disabled=true;return;}
+    $('cm-saved').innerHTML=list.map((p,i)=>`<div><strong>${esc(p.title)}</strong><button type="button" data-use="${i}" class="btn btn-light">Preview</button><button type="button" data-delete="${i}" class="btn btn-light">Delete</button></div>`).join('');
+    $('cm-saved').onclick=e=>{
+      try{
+        const {use,delete:remove}=e.target.dataset;
+        if(use!=null)preview(list[use].options,list[use].title);
+        if(remove!=null&&confirm('Delete this saved preset?')){list.splice(Number(remove),1);localStorage.setItem(presetKey,JSON.stringify(list));presets();}
+      }catch(err){problem(err);}
+    };
+    $('cm-save').onclick=()=>{
+      try{
+        const title=$('cm-name').value.trim(),options={};
+        if(!title)throw Error('Give this preset a name.');
+        if($('cm-use-name').checked)options.name=nameOptions();
+        if($('cm-use-time').checked)options.time=timeOptions();
+        if($('cm-use-output').checked)options.output=exportOptions();
+        if(!Object.keys(options).length)throw Error('Choose at least one setting.');
+        if(options.name?.from==='__pick__')throw Error('Choose a reviewer in Change names first.');
+        if([options.name,options.time].some(o=>o?.scope==='selected'))throw Error('Choose a reusable scope. Selected rows belong to this file only.');
+        word().planPreset(options);
+        const other=list.filter(p=>p.title!==title);
+        if(other.length!==list.length&&!confirm('Replace the existing preset?'))return;
+        localStorage.setItem(presetKey,JSON.stringify([{title,options},...other]));presets();
+      }catch(err){problem(err);}
+    };
+  }
+  for(const button of document.querySelectorAll('button[data-action]')){
+    if(!/^(batchAuthor|batchReplaceAuthor|batchDate|batchClearDate|batchSeq|batchShift|randomComments|randomAll|quickAuthor|quickDate|quickClearDate)$/.test(button.dataset.action))continue;
+    const previewButton=document.createElement('button');
+    previewButton.className='btn btn-light';previewButton.type='button';previewButton.textContent='Preview';
+    previewButton.setAttribute('aria-label','Preview '+button.dataset.action.replace(/([A-Z])/g,' $1').toLowerCase());
+    previewButton.onclick=()=>{
+      try{
+        const plan=word().planBatch(button.dataset.action);
+        displayRows(plan.rows,'Preview changes',plan.rows.length?plan.apply:null);
+      }catch(e){show('Preview changes','<p>'+esc(e.message)+'</p>');}
+    };
+    const pair=document.createElement('div');
+    pair.className='cm-pair';button.before(pair);pair.append(previewButton,button);
+  }
+  $('cm-presets').onclick=presets;
+  $('cm-review-all').onclick=openChanges;
+  $('cm-history').onclick=openChanges;
+  $('preview-replace').onclick=()=>{
+    try{
+      word().workflowCommit();
+      const rows=word().previewFind();
+      displayRows(rows,'Preview replacements',rows.length?()=>word().applyFind():null);
+    }catch(e){show('Preview replacements','<p>'+esc(e.message)+'</p>');}
+  };
+  for(const k of ['names','times'])$('preview-'+k).onclick=()=>{
+    try{preview(k==='names'?{name:nameOptions()}:{time:timeOptions()});}catch(e){status(k,e.message,true);}
+  };
+
   async function execute(action){
     if(localBusy)return;
     const target=['names','times','metadata'].includes(action)?action:'download';
@@ -192,7 +354,8 @@ export function initLinearWorkspace(api) {
       }else if(action==='metadata'){
         const changed=word().workflowRemoveMetadata();status('metadata',changed?'Common document metadata removed. Comments, redlines, and review names are kept.':'No metadata changes were applied.');
       }else if(action==='undo'){word().workflowUndo();status('download','Last edit undone. Section status now reflects the current document.');}
-      else if(action==='document'){await word().saveCurrent();status('download','Updated Word document downloaded. You can continue editing.');}
+      else if(action==='document'){const r=await word().saveCurrent();
+        status('download',r.cancelled?'Download cancelled. Review your edits and try again.':r.override?'Downloaded with verification warnings.':r.verified?'Verified in '+(r.verifyMs/1000).toFixed(2)+' seconds. Updated Word document downloaded.':'Word document downloaded without export verification.',!!(r.cancelled||r.override));}
       else if(action==='summary'){summaryError='';word().workflowCommit();validateSummary();$('linear-summary-dialog').showModal();$('summary-comments').focus();}
       else if(action==='clear'){await api.clearWorkspace();}
       else if(action==='expert-exports'){word().workflowCommit();markExtra('expert-exports');api.switchRoute('word');word().selectTab('export');}
@@ -216,6 +379,7 @@ export function initLinearWorkspace(api) {
   },true);
   $('linear-sidebar-toggle').addEventListener('click',()=>{const open=home.classList.toggle('linear-nav-open');$('linear-sidebar-toggle').setAttribute('aria-expanded',String(open));});
   $('linear-name-from').addEventListener('change',nameCount);
+  $('linear-verify').addEventListener('change',()=>status('download',$('linear-verify').checked?'The next Word download will be verified.':'The next Word download will skip export verification.'));
   $('linear-strip-metadata').addEventListener('change',()=>{
     status('download',$('linear-strip-metadata').checked?'The next Word download will strip common metadata.':'The next Word download will keep the properties in your working copy.');
   });
@@ -248,6 +412,6 @@ export function initLinearWorkspace(api) {
   // Existing error handling remains authoritative. Surface its message near the file picker.
   new MutationObserver(()=>{if(!$('error-log').hidden&&currentRoute()==='home'){const key=document.activeElement?.closest('[data-linear-section]')?.dataset.linearSection||'file';status(key,$('error-log').textContent,true);$(`linear-section-${key}`).open=true;}}).observe($('error-log'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   new MutationObserver(()=>{const message=$('status').textContent;if(currentRoute()==='home'&&message&&info()){const key=document.activeElement?.closest('[data-linear-section]')?.dataset.linearSection;if(key)status(key,message,$('status').classList.contains('bad'));}}).observe($('status'),{childList:true,subtree:true});
-  window.CommentMasterLinear=Object.freeze({refresh,choose,summaryOptions,version:'7.3.3'});
+  window.CommentMasterLinear=Object.freeze({refresh,choose,summaryOptions,reviewIssues,version:'7.4.0'});
   refresh();updateTimeFields();
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "7.3.3",
-  "buildId": "1361162a2b5924d6b0cb2d47",
+  "version": "7.4.0",
+  "buildId": "01d0ef0106877f797bb834e3",
   "coreAssets": [
     "./index.html",
     "./manifest.webmanifest",
@@ -246,8 +246,8 @@
       "sha256": "2b5c0b12d8d5f52817ebd061a57a02d52d29a516c3320c697d9044470fcc3f93"
     },
     "./assets/editorial-theme.css": {
-      "bytes": 29542,
-      "sha256": "db1b03fdda07e384668031960739bb86b53ffdfd58ca570acbc7a6c91484a3f0"
+      "bytes": 32257,
+      "sha256": "0dac8230de67b0bb0106604a369af09f783e5b8753d6bd73a2d16a011233fa94"
     },
     "./assets/fonts/LICENSE-IBM-Plex-Mono.txt": {
       "bytes": 5299,
@@ -290,8 +290,8 @@
       "sha256": "020cc6580192ee1d185a9d1f8b268055f3245643494d3b2187efe83c4bf21e6a"
     },
     "./assets/linear-workspace.mjs": {
-      "bytes": 33727,
-      "sha256": "fef68431b72effea139f0095ca131e2a4edd667f51e9d29a5c5990d1d0881e5f"
+      "bytes": 45223,
+      "sha256": "d73a4dc98ed15e60469bad010cbf0bf6821dd6f952a3a8bf872f5043fe427e4a"
     },
     "./assets/pdf-engine.mjs": {
       "bytes": 46498,
@@ -303,19 +303,19 @@
     },
     "./assets/workbench-core.mjs": {
       "bytes": 7635,
-      "sha256": "ceabb6ef01666bb5acd20411b09c819dd74025b25a52a6bb705005568537753c"
+      "sha256": "4b0536d4ec6a5d8eb8b1a30da21db07f3ac4153458e2c8c413fd1d3bcc005943"
     },
     "./assets/workbench.css": {
       "bytes": 29601,
       "sha256": "a4cd6aa75ced185e81c3d332c4afe3f2872e1b5fdc996d3aa593cc6f048b568b"
     },
     "./assets/workbench.js": {
-      "bytes": 159336,
-      "sha256": "f62581a7eece241a5423c1540c32cc1933bb0ace08cd3aed40fcaa7b062269a2"
+      "bytes": 159543,
+      "sha256": "701820cd6b8908610fb32770cb260a9cd24f2514cf1d9c139f28357122b2f602"
     },
     "./index.html": {
-      "bytes": 440640,
-      "sha256": "51e490f3b86ec7fee18c52f42c8de7a2e639be9a1f765c13240198a1cd744045"
+      "bytes": 456288,
+      "sha256": "638298e4838e281e7c9d7a54561d9a7f1df25f34fb61e61d796c8c3a95ae87d9"
     },
     "./manifest.webmanifest": {
       "bytes": 367,
@@ -323,7 +323,7 @@
     },
     "./service-worker.js": {
       "bytes": 13862,
-      "sha256": "6e20a2411226ddea7dae14f890cb1034bb4a692d64a579a8e541477e3ee13ea8"
+      "sha256": "c588c72f6ea48a3625d836b959f8df2e0ed40893e798ab31261ae4b362671f45"
     },
     "./vendor/dompurify/LICENSE": {
       "bytes": 11358,

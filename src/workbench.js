@@ -1,4 +1,4 @@
-import { initLinearWorkspace } from './linear-workspace.mjs?v=7.3.3';
+import { initLinearWorkspace } from './linear-workspace.mjs?v=7.4.0';
 import * as pdfjsLib from '../vendor/pdfjs/pdf.mjs';
 import DOMPurify from '../vendor/dompurify/purify.es.mjs';
 import { marked } from '../vendor/marked/marked.esm.js';
@@ -6,7 +6,7 @@ import {
   WORKBENCH_VERSION, assertSafeFiles, contextualSuggestions, detectFormat,
   escapeHtml, extensionOf, formatLabel, humanBytes, parsePageRanges,
   productFilename, safeFilename, yieldToMain
-} from './workbench-core.mjs?v=7.3.3';
+} from './workbench-core.mjs?v=7.4.0';
 import {
   addPdfMarks, containsRawString, createPdfFromImages, createTextPdf,
   extractPdf, fillAndFlattenPdf, inspectPdfStructure, loadPdf, mergePdfInputs,
@@ -925,7 +925,11 @@ async function downloadWorkingWord() {
   app.homeWordTaskBusy = true;
   try {
     const word = await ensureHomeWordLoaded();
-    await word.saveCurrent();
+    const outcome = await word.saveCurrent();
+    if (outcome?.cancelled || outcome?.override) {
+      showHomeTaskFeedback(outcome.cancelled ? 'Download cancelled.' : 'Downloaded with verification warnings.', true);
+      return;
+    }
     refreshHomeWorkingCopy();
     showHomeTaskFeedback('Edited Word document downloaded. Your current working copy remains available for more actions.');
   } catch (error) {
