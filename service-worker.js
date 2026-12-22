@@ -1,9 +1,12 @@
-const VERSION = "7.4.1";
-const BUILD_ID = "f721791a4a6b9f42a0b0d4cf";
+const VERSION = "7.5.0";
+const BUILD_ID = "d2067ab8a61d00b316400a1d";
 const CACHE_PREFIX = 'comment-master-';
 const CORE_CACHE = `${CACHE_PREFIX}core-${VERSION}-${BUILD_ID}`;
 const OPTIONAL_CACHE = `${CACHE_PREFIX}optional-${VERSION}-${BUILD_ID}`;
 const CORE_ASSETS = Object.freeze([
+  "./assets/email.mjs",
+  "./assets/email-cleanup.mjs",
+  "./assets/email.css",
   "./index.html",
   "./manifest.webmanifest",
   "./asset-manifest.json",

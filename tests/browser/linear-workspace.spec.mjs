@@ -7,7 +7,7 @@ let fixture;
 test.beforeAll(async () => { fixture = await createReviewDocx(); });
 async function shell(page) {
   await page.goto('/');
-  await page.waitForFunction(() => window.CommentMasterLinear?.version === '7.4.1');
+  await page.waitForFunction(() => window.CommentMasterLinear?.version === '7.5.0');
 }
 async function jump(page, key) {
   const toggle = page.locator('#linear-sidebar-toggle');

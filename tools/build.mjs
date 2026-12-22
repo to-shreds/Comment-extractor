@@ -48,6 +48,7 @@ await mkdir(path.join(dist, 'assets'), { recursive: true });
 
 await copy('index.html', 'index.html');
 await copy('ai.html', 'ai.html');
+for (const file of ['email.mjs', 'email-cleanup.mjs', 'email.css']) await copy('src/' + file, 'assets/' + file);
 await copy('src/workbench.css', 'assets/workbench.css');
 await copy('src/linear-workspace.css', 'assets/linear-workspace.css');
 await copy('src/editorial-theme.css', 'assets/editorial-theme.css');
@@ -125,6 +126,7 @@ const editorialFontAssets = (await listFiles(path.join(dist, 'assets/fonts')))
 if (editorialFontAssets.length !== 6) throw new Error('Expected six bundled editorial font files. Run npm run fonts:install first.');
 
 const coreAssets = [
+  './assets/email.mjs', './assets/email-cleanup.mjs', './assets/email.css',
   './index.html', './manifest.webmanifest', './asset-manifest.json', './assets/workbench.css', './assets/workbench.js',
   './assets/linear-workspace.css', './assets/editorial-theme.css', ...editorialFontAssets,
   './assets/linear-workspace.mjs', './assets/review-summary.mjs',

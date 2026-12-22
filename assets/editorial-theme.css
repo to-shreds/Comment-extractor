@@ -154,7 +154,7 @@ h1, h2, h3, h4 { text-wrap: pretty; }
 }
 .brand-block p { color: var(--cm-muted); font-size: 11px; letter-spacing: .01em; }
 .version { font-family: var(--cm-mono); font-size: 10px; font-weight: 400; color: var(--cm-muted); }
-.global-nav { gap: 6px; background: transparent; border: 0; box-shadow: none; }
+.global-nav { gap: 6px; top: calc(100% - 5px); max-height: calc(100dvh - 96px); overflow: auto; background: var(--cm-surface); border: 1px solid var(--cm-line); box-shadow: 0 12px 30px rgba(24,36,34,.16); }
 .global-nav button {
   position: relative;
   min-height: 40px;
@@ -637,7 +637,6 @@ tbody tr.selected { background: #e8f0ed; }
 
 /* Compact mobile layouts preserve the workflow, touch size and dialog actions. */
 @media (max-width: 1120px) {
-  .global-nav { background: var(--cm-surface); border: 1px solid var(--cm-line); box-shadow: 0 12px 30px rgba(24,36,34,.14); }
   .global-nav button[aria-current="page"] { background: #e5eeec; box-shadow: inset 2px 0 0 var(--cm-copper); }
   .linear-layout { grid-template-columns: 204px minmax(0, 1fr); gap: 28px; }
 }

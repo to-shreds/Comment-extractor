@@ -2,11 +2,21 @@
 
 [Verified Word exports, category undo, saved presets and timing results](docs/EXPORT-CHECKS.md)
 
-Comment Master v7.4.1 is a private, browser-local document workbench with a beginner-friendly Word home page, PDF work, document comparison, conversion, binders, cleanup, inspection, and batch processing.
+Comment Master v7.5.0 processes email drafts, Word documents, and PDFs in your browser.
 
 The application is a static site. It does not require an installer, a local server, a browser extension, a cloud document-processing service, or a third-party account. Documents are processed in the browser and are not uploaded by Comment Master.
 
 Since v7.2.1, the main Word upload uses the browser's standard file picker. Version-specific URLs for the app's CSS and JavaScript prevent a waiting older service worker from serving incompatible cached code alongside a newer Home page. The current service worker also serves those versioned URLs from its verified offline cache.
+
+## Email cleanup
+
+Select **Email cleanup** in the header or open the site with `#email`. Copy the draft body in Outlook and press Ctrl + V in the dialog. Use a normal paste to include the destinations behind linked words. When only plain text is available, the tool warns that it can check only visible URLs.
+
+The Outlook preset uses 12 pt Calibri, black body text, blue links, regular spaces, and a real blank line between paragraphs. Explicit line breaks also count as paragraph breaks. Automatic wrapping, list entries, and table cells do not. The link and paragraph presets offer narrower changes. Customize the options and choose **Save as my default** to remember settings on this browser and site. Closing the dialog clears the draft from the tool. The system clipboard remains under your control.
+
+**Links** shows each target, the changes to it, and any warnings. You can restore an individual link or copy its URL. The checker removes recognized campaign and click identifiers, preserves other query values and fragments, and flags probable signed links, redirects, and Microsoft Safe Links without modifying them. It never opens links. It cannot detect every form of tracking or later changes by a mail gateway.
+
+Choose **Copy for Outlook** and paste into an HTML message using Keep Source Formatting. The tool writes both formatted HTML and plain text. The formatted copy retains basic emphasis, lists, and links. It omits images, unsupported link types, and complex Office styling. Keep signatures and attachments outside the selection.
 
 ## Interface and workflow
 
