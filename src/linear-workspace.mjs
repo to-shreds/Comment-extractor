@@ -1,4 +1,4 @@
-import { SUMMARY_COLUMNS, buildReviewSummary, summaryRows } from './review-summary.mjs?v=7.5.0';
+import { SUMMARY_COLUMNS, buildReviewSummary, summaryRows } from './review-summary.mjs?v=7.6.0';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -421,6 +421,6 @@ export function initLinearWorkspace(api) {
   // Existing error handling remains authoritative. Surface its message near the file picker.
   new MutationObserver(()=>{if(!$('error-log').hidden&&currentRoute()==='home'){const key=document.activeElement?.closest('[data-linear-section]')?.dataset.linearSection||'file';status(key,$('error-log').textContent,true);$(`linear-section-${key}`).open=true;}}).observe($('error-log'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   new MutationObserver(()=>{const message=$('status').textContent;if(currentRoute()==='home'&&message&&info()){const key=document.activeElement?.closest('[data-linear-section]')?.dataset.linearSection;if(key)status(key,message,$('status').classList.contains('bad'));}}).observe($('status'),{childList:true,subtree:true});
-  window.CommentMasterLinear=Object.freeze({refresh,choose,summaryOptions,reviewIssues,version:'7.5.0'});
+  window.CommentMasterLinear=Object.freeze({refresh,choose,summaryOptions,reviewIssues,version:'7.6.0'});
   refresh();updateTimeFields();
 }

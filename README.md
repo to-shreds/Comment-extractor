@@ -2,7 +2,7 @@
 
 [Verified Word exports, category undo, saved presets and timing results](docs/EXPORT-CHECKS.md)
 
-Comment Master v7.5.0 processes email drafts, Word documents, and PDFs in your browser.
+Comment Master v7.6.0 processes email drafts, Word documents, and PDFs in your browser.
 
 The application is a static site. It does not require an installer, a local server, a browser extension, a cloud document-processing service, or a third-party account. Documents are processed in the browser and are not uploaded by Comment Master.
 
@@ -12,7 +12,11 @@ Since v7.2.1, the main Word upload uses the browser's standard file picker. Vers
 
 Select **Email cleanup** in the header or open the site with `#email`. Copy the draft body in Outlook and press Ctrl + V in the dialog. Use a normal paste to include the destinations behind linked words. When only plain text is available, the tool warns that it can check only visible URLs.
 
-The Outlook preset uses 12 pt Calibri, black body text, blue links, regular spaces, and a real blank line between paragraphs. Explicit line breaks also count as paragraph breaks. Automatic wrapping, list entries, and table cells do not. The link and paragraph presets offer narrower changes. Customize the options and choose **Save as my default** to remember settings on this browser and site. Closing the dialog clears the draft from the tool. The system clipboard remains under your control.
+The Outlook preset uses 12 pt Calibri, black body text, blue links, curly quotes and apostrophes, regular spaces, and a real blank line between paragraphs. Explicit line breaks also count as paragraph breaks. Automatic wrapping, list entries, and table cells do not. The link and paragraph presets offer narrower changes. Customize the options and choose **Save as my default** to remember settings on this browser and site. Closing the dialog clears the draft from the tool. The system clipboard remains under your control.
+
+Choose **Edit rules** to customize a preset or start a new automation. Click a condition or action to search its catalog. Combine all or any conditions, add exceptions, and order actions. Use the sample text to test before saving. Disable Run on paste to run manually. Review individual results in Changes. Export saved automations to transfer them to another browser or site. Exported rules may include sensitive terms you typed into them.
+
+Regex takes a JavaScript pattern without delimiters, for example `Sec (\d+)`, and supports replacements such as `Section $1`. Matching is per text run, so a match cannot cross a paragraph or a formatting boundary. Patterns must consume text. The worker stops on excessive matches or timeout. Signature and quoted reply detection is approximate.
 
 **Links** shows each target, the changes to it, and any warnings. You can restore an individual link or copy its URL. The checker removes recognized campaign and click identifiers, preserves other query values and fragments, and flags probable signed links, redirects, and Microsoft Safe Links without modifying them. It never opens links. It cannot detect every form of tracking or later changes by a mail gateway.
 

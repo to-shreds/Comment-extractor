@@ -1,8 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "7.5.0",
-  "buildId": "d2067ab8a61d00b316400a1d",
+  "version": "7.6.0",
+  "buildId": "db2a37aeb13fbbffbe6e74b4",
   "coreAssets": [
+    "./assets/rules.mjs",
+    "./assets/rule-editor.mjs",
+    "./assets/rule-regex.js",
     "./assets/email.mjs",
     "./assets/email-cleanup.mjs",
     "./assets/email.css",
@@ -253,16 +256,16 @@
       "sha256": "ab395249973cbe6ff4cc78437d99e827a041e01e1adc977de3d4cc3f9b1bd914"
     },
     "./assets/email-cleanup.mjs": {
-      "bytes": 14644,
-      "sha256": "73384f0dc5f722c1949ef0c96bcf43e307b1b57692a46d065833826339916a4e"
+      "bytes": 14745,
+      "sha256": "c6bd270ab56f291c5857ce128de2d1666c7a78a2e67c5f932d770a6bc6ba456b"
     },
     "./assets/email.css": {
-      "bytes": 7388,
-      "sha256": "c3b9890bea9dd7ba454c96444a2bd5494b82b93c81d5f8f0af9e5ce34cf56959"
+      "bytes": 11470,
+      "sha256": "9b7316a5fa5092c7ae19610df7fa06d00fe86210be9413692aea4a1600ed4a0e"
     },
     "./assets/email.mjs": {
-      "bytes": 14571,
-      "sha256": "d567a922836b217e58843a172dd253e16ba3e004b2db40cffd3e3f5055bad8df"
+      "bytes": 19250,
+      "sha256": "9a12ec0d16408cc1964d1eb8e3ab6f073ab8bf642dc1d824ddb634ab1caf5456"
     },
     "./assets/fonts/LICENSE-IBM-Plex-Mono.txt": {
       "bytes": 5299,
@@ -306,7 +309,7 @@
     },
     "./assets/linear-workspace.mjs": {
       "bytes": 45383,
-      "sha256": "b6ec8d8dfaa8b3fb769db34972c5196f8e577a6321f67c6a555e12a91b5fda1a"
+      "sha256": "136cfed286ca175936fdbdbe690e09b018fbd4f219c04909d79a51ad18d92337"
     },
     "./assets/pdf-engine.mjs": {
       "bytes": 46498,
@@ -316,9 +319,21 @@
       "bytes": 12037,
       "sha256": "bae958b1d7f2c88ba727b2b9a6d152d8bd29d16c09ea7d3f8eb504053841b2b9"
     },
+    "./assets/rule-editor.mjs": {
+      "bytes": 10993,
+      "sha256": "d75d3a90a3cd0151088c66b645b1101dafe886d0174d56192f66f29af19b4907"
+    },
+    "./assets/rule-regex.js": {
+      "bytes": 607,
+      "sha256": "e58ac7712970194d1dc0b8bfcc305c971d3745239be6c0268ad8ca4a2708a8f9"
+    },
+    "./assets/rules.mjs": {
+      "bytes": 26850,
+      "sha256": "2ab72aad5573a5a5cb9d02b18f49b65576ae33e51c8061e8423342f34704200e"
+    },
     "./assets/workbench-core.mjs": {
       "bytes": 7635,
-      "sha256": "a87ca11886c3bcb6c51af0d01c057b5128ba0d376abf9866e2f2606a97a4cccf"
+      "sha256": "e6d92a1987fd369cab58a8f8aa99907723fef5ddfff446a56fcf3307625a6d65"
     },
     "./assets/workbench.css": {
       "bytes": 29601,
@@ -326,19 +341,19 @@
     },
     "./assets/workbench.js": {
       "bytes": 159543,
-      "sha256": "8c37bf62f9ba2c656cfb46bd14864b94a1b87b6aae8f2a488b1ce6a9a61f6868"
+      "sha256": "990355dc844a0a6bf4609c15aab87322dc88adefa6a1b4bac769282afee61755"
     },
     "./index.html": {
       "bytes": 459756,
-      "sha256": "1d0c94217269553e64fceb5864e6217a3eb5f5d70840b2d621d4bd1c5f56f3b3"
+      "sha256": "ea2ae89a68a602e247483d86197ad2e88ae1b37df6c9f4cb80d54319e4fee949"
     },
     "./manifest.webmanifest": {
       "bytes": 367,
       "sha256": "bb04e969c919826f4ae710c349522eabd87830cde43e98617bbec52b13778382"
     },
     "./service-worker.js": {
-      "bytes": 13942,
-      "sha256": "6d5e6d791864b25fd0f94591280ed67b900653b5a9abec4b1e9e84409629587f"
+      "bytes": 14024,
+      "sha256": "08e9008ed4db76f9f773494ab91110834392f696fef2f140b41ffeeedeb5883f"
     },
     "./vendor/dompurify/LICENSE": {
       "bytes": 11358,

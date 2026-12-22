@@ -32,6 +32,7 @@ export function inspectLink(raw, label = '') {
   const locked = keys.some(key => protectedKey.test(key));
   const wrapped = safeLinks.test(url.hostname);
   const destination = [...url.searchParams].find(([key, val]) => /^(?:url|uri|redirect(?:_uri|_url)?|target|dest(?:ination)?|u)$/i.test(key) && webURL(val));
+  result.protected = !!(wrapped || locked || destination);
   if (destination) {
     result.destination = destination[1];
     const nested = [...webURL(destination[1]).searchParams.keys()].filter(key => tracker.test(key));
@@ -96,7 +97,7 @@ function importNode(node, parent, notes, preserveLines = false) {
   }
   if (node.nodeType !== 1) return;
   let tag = node.localName.toLowerCase();
-  if (tag === 'img' || tag === 'v:imagedata') { notes.images++; return; }
+  if (tag === 'img' || tag === 'v:imagedata') { notes.images++; if ([node.width,node.height,parseFloat(node.style?.width),parseFloat(node.style?.height)].some(n=>n>0&&n<=2)) notes.pixel=true; return; }
   if (omit.has(tag)) return;
   if (node.hidden || node.style?.display === 'none' || node.style?.visibility === 'hidden' ||
       node.style?.opacity === '0' || /mso-hide:\s*all/i.test(node.getAttribute('style') || '')) {
@@ -126,6 +127,11 @@ function importNode(node, parent, notes, preserveLines = false) {
     }
     if (/MsoListParagraph/i.test(node.className) || /mso-list\s*:\s*l\d/i.test(node.getAttribute('style') || '')) dest.dataset.list = '1';
     copyStyles(node, dest);
+    const marker = [node.id,node.className].join(' ');
+    if (/signature|_MailAutoSig/i.test(marker)) dest.dataset.region='signature';
+    if (/divRplyFwdMsg|gmail_quote|replyForward|appendonsend|OutlookMessageHeader/i.test(marker)) dest.dataset.region='quote';
+    if (node.style?.backgroundColor && /^rgb\(/.test(node.style.backgroundColor)) dest.style.backgroundColor=node.style.backgroundColor;
+    for (const key of ['marginLeft','textIndent']) if (/^\d{1,3}(?:pt|px)$/.test(node.style?.[key])) dest.style[key]=node.style[key];
     parent.append(dest);
   }
   const breaks = node.style?.whiteSpace ? /^(?:pre|pre-line|pre-wrap|break-spaces)$/.test(node.style.whiteSpace) : preserveLines;
@@ -172,6 +178,7 @@ export function readEmail(html, text) {
     if (!div.children.length) div.append(make('p'));
     for (const child of div.children) {
       for (const prop of div.style) if (!child.style.getPropertyValue(prop)) child.style.setProperty(prop, div.style.getPropertyValue(prop));
+      if (div.dataset.region) child.dataset.region=div.dataset.region;
       if (div.dataset.list) child.dataset.list = '1';
     }
     div.replaceWith(...div.childNodes);
@@ -182,17 +189,28 @@ export function readEmail(html, text) {
     p.style.margin = '0';
     if (!p.querySelector('br') && empty(p)) p.replaceChildren(make('br'));
   }
+  let region='';
+  for(const p of body.children){
+    const line=p.textContent.trim();
+    if(/^(?:From:\s+.+|On .+ wrote:|-+\s*Original Message\s*-+)$/i.test(line)||p.dataset.region==='quote')region='quote';
+    if(region!=='quote'&&(/^(?:--|regards,|best regards,|sincerely,|best,|thanks,|thank you,)$/i.test(line)||p.querySelector('[data-region=signature]')))region='signature';
+    if(region)p.dataset.region=region;
+  }
   return { body, notes };
 }
 
-function paragraphSpacing(body) {
+export function paragraphSpacing(body,selected) {
+  for(const p of [...selected]){let node=p.parentElement;while(node&&node!==body){if(node.matches('blockquote,ul,ol,table'))selected.add(node);node=node.parentElement}}
   for (const container of [body, ...body.querySelectorAll('blockquote')]) {
     if (container.closest('li,table,pre')) continue;
     group(container);
-    let previous;
+    let previous, blanks=[];
     for (const el of [...container.children]) {
-      if (empty(el)) { el.remove(); continue; }
-      if (previous && !(el.dataset.list && previous.dataset.list)) {
+      if (empty(el)) { blanks.push(el); continue; }
+      const selectedHere=selected.has(el);
+      if(selectedHere)for(const b of blanks)b.remove();
+      blanks=[];
+      if (selectedHere && previous && !(el.dataset.list && previous.dataset.list)) {
         const gap = make('p');
         gap.style.margin = '0';
         gap.append(make('br'));
@@ -202,7 +220,7 @@ function paragraphSpacing(body) {
     }
   }
   for (const p of body.querySelectorAll(textBlocks)) {
-    if (p.closest('li,table,pre,[data-list]') || empty(p)) continue;
+    if (!selected.has(p)||p.closest('li,table,pre,[data-list]') || empty(p)) continue;
     // Treat explicit hard breaks as paragraph boundaries. Automatic wrapping has no BR.
     const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
     let content = false;
@@ -233,7 +251,7 @@ function bareEnd(value) {
   return raw;
 }
 
-function textNodes(body) {
+export function textNodes(body) {
   const walker = document.createTreeWalker(body,NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -264,40 +282,10 @@ function convertBareLinks(body) {
   }
 }
 
-export function formatEmail(input, options, keep = new Set()) {
+export function prepareBody(input) {
   const body = input.body.cloneNode(true);
-  if (options.spacing) paragraphSpacing(body);
-  if (options.spaces) for (const n of textNodes(body)) {
-    if (!n.parentElement.closest('code,pre')) n.nodeValue = n.nodeValue.replace(/[\u00a0\u202f]/g,' ').replace(/[\u200b\ufeff]/g,'');
-  }
   convertBareLinks(body);
-  const links = [];
-  for (const a of body.querySelectorAll('a[href]')) {
-    const raw = a.getAttribute('href');
-    const label = a.textContent.trim();
-    const item = inspectLink(raw, label);
-    item.changed = !!(options.tracking && !keep.has(links.length) && raw !== item.clean);
-    if (item.changed) {
-      a.setAttribute('href', item.clean);
-      const shown = webURL(label);
-      if (shown && shown.href === webURL(raw).href) {
-        a.textContent = a.textContent.replace(label, () => inspectLink(label).clean);
-      }
-    }
-    links.push(item);
-  }
-  for (const el of [body,...body.querySelectorAll('*')]) {
-    delete el.dataset.list;
-    if (el.matches('br,hr')) continue;
-    const link = el.closest('a');
-    const base = el === body || el.matches(block + ',li,td,th,a');
-    if (options.font) el.style.fontFamily = base ? options.font + ', sans-serif' : '';
-    if (options.size) el.style.fontSize = base ? options.size + 'pt' : '';
-    if (options.black) el.style.color = link ? (link === el ? '#096b91' : '') : base ? '#000000' : '';
-    if (link === el) el.style.textDecoration = 'underline';
-    if (el.getAttribute('style') === '') el.removeAttribute('style');
-  }
-  return { body, links };
+  return body;
 }
 
 export function plainText(root) {

@@ -17,6 +17,7 @@ async function clipboard(page) {
     t.innerHTML = html;
     return {
       text: await (await item.getType('text/plain')).text(), html,
+      bold: [...t.content.querySelectorAll('b,strong')].map(el => el.textContent),
       urls: [...t.content.querySelectorAll('a')].map(a => a.getAttribute('href'))
     };
   });
@@ -48,7 +49,7 @@ test('real rich paste and copy keep labels, emphasis and exactly one blank line 
   expect(first.html).toContain('font-size: 12pt');
   expect(first.html).toContain('font-family: Calibri');
   expect(first.html).not.toContain('utm_');
-  expect(first.html).toContain('<b>complete</b>');
+  expect(first.bold).toEqual(['complete']);
   expect(first.urls).toEqual(['https://example.test/section?law=92-a#p6']);
   await expect(page.locator('#email-paper a')).toHaveCSS('color','rgb(9, 107, 145)');
   await expect(page.locator('#email-paper p').first()).toHaveCSS('color','rgb(0, 0, 0)');

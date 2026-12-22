@@ -1,7 +1,7 @@
 {
   "name": "comment-master",
   "private": true,
-  "version": "7.5.0",
+  "version": "7.6.0",
   "scripts": {
     "build": "node tools/build.mjs",
     "fonts:install": "node tools/install-editorial-fonts.mjs",
