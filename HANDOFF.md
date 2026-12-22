@@ -1,5 +1,13 @@
 # Comment Master Handoff
 
+## Comment Master 7.7.0 | December 22, 2026 ET
+
+[Text cleanup](https://commentmaster.toshreds.com/#text) · [Source](https://github.com/to-shreds/Comment-extractor/commit/999f1ad7888276e87daf37f4b5ae3a3b97be6358)
+
+Open Text cleanup, then Edit rules. Select a numbered rule and use Visual for the connected When, Unless, and Then steps or Text to edit those instructions directly. Both edit the same object in src/rule-editor.mjs. Rule names, scope, enablement and ordering are shared. Test applies the automation to a separate sample. See README.md for text syntax. Use src/rules.mjs for the catalogs and execution semantics. Keep the two views synchronized. Preserve #email, the existing storage keys, preset names and JSON import format for compatibility. Never persist pasted text or fetch pasted URLs.
+
+Build 33a7cc58e393f0f2afd5a730 passed two legacy suites, 60 unit checks, five offline/privacy checks, and 16 targeted browser tests. These cover all 94 triggers and 45 actions through text conversion, regex, switching, editing, and saving, mobile layout, clipboard handling, and Word state. Test changes via npm run build:pages, tests/unit/rule-text.test.mjs and tests/browser/{rules,email}.spec.mjs. Native desktop Outlook rendering remains unverified.
+
 ## Comment Master 7.6.0 | December 22, 2026 ET
 
 [Email cleanup](https://commentmaster.toshreds.com/#email) · [App source](https://github.com/to-shreds/Comment-extractor/commit/596e9d976454b0c8fcf77c33eec7afb7979aa39a)
