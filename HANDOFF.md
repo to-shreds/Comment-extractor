@@ -1,5 +1,15 @@
 # Comment Master Handoff
 
+## Comment Master 7.6.0 | December 22, 2026 ET
+
+[Email cleanup](https://commentmaster.toshreds.com/#email) · [App source](https://github.com/to-shreds/Comment-extractor/commit/596e9d976454b0c8fcf77c33eec7afb7979aa39a)
+
+Outlook cleanup now includes curly quotes and apostrophes. Open Edit rules to search 94 triggers and 45 actions. Rules support all or any conditions, exceptions, scopes, ordered actions, confirmation, and calling saved automations. Test with sample text, run on paste or manually, and review Changes before copying. Custom rules stay in local browser storage for that origin. Export and import to transfer them. Never save email contents or follow pasted links.
+
+The catalogs and engine are in src/rules.mjs. The editor is in src/rule-editor.mjs. Regex runs in a dedicated worker with a timeout. It matches within individual text runs and rejects zero-length matches. Signatures and quoted sections use heuristics. Keep protected URLs intact. Rebuild using npm run build:pages and rerun tests/browser/email.spec.mjs and tests/browser/rules.spec.mjs for changes. Native desktop Outlook rendering remains unverified.
+
+Release checks included the two legacy suites, 57 unit and five privacy/offline tests, responsive layouts, and browser checks for rich paste, link preservation, regex captures, approvals, and saved rules. The live clipboard check used an HTML editor and synthetic text.
+
 ## Comment Master 7.5.0 | December 22, 2026 ET
 
 [Email cleanup](https://commentmaster.toshreds.com/#email) · [App source](https://github.com/to-shreds/Comment-extractor/commit/41ab12cb77a1bd32ae2173aeff2147d35b41a810)
