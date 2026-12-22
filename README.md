@@ -2,25 +2,35 @@
 
 [Verified Word exports, category undo, saved presets and timing results](docs/EXPORT-CHECKS.md)
 
-Comment Master v7.6.0 processes email drafts, Word documents, and PDFs in your browser.
+Comment Master v7.7.0 processes pasted text, Word documents, and PDFs in your browser.
 
 The application is a static site. It does not require an installer, a local server, a browser extension, a cloud document-processing service, or a third-party account. Documents are processed in the browser and are not uploaded by Comment Master.
 
 Since v7.2.1, the main Word upload uses the browser's standard file picker. Version-specific URLs for the app's CSS and JavaScript prevent a waiting older service worker from serving incompatible cached code alongside a newer Home page. The current service worker also serves those versioned URLs from its verified offline cache.
 
-## Email cleanup
+## Text cleanup
 
-Select **Email cleanup** in the header or open the site with `#email`. Copy the draft body in Outlook and press Ctrl + V in the dialog. Use a normal paste to include the destinations behind linked words. When only plain text is available, the tool warns that it can check only visible URLs.
+Select **Text cleanup** in the header or open the site with `#text`. Older links ending in #email still work. Copy from Outlook, Word, or another app and press Ctrl + V in the dialog. Use a normal paste to include the destinations behind linked words. When only plain text is available, the tool warns that it can check only visible URLs.
 
 The Outlook preset uses 12 pt Calibri, black body text, blue links, curly quotes and apostrophes, regular spaces, and a real blank line between paragraphs. Explicit line breaks also count as paragraph breaks. Automatic wrapping, list entries, and table cells do not. The link and paragraph presets offer narrower changes. Customize the options and choose **Save as my default** to remember settings on this browser and site. Closing the dialog clears the draft from the tool. The system clipboard remains under your control.
 
 Choose **Edit rules** to customize a preset or start a new automation. Click a condition or action to search its catalog. Combine all or any conditions, add exceptions, and order actions. Use the sample text to test before saving. Disable Run on paste to run manually. Review individual results in Changes. Export saved automations to transfer them to another browser or site. Exported rules may include sensitive terms you typed into them.
 
+The numbered list shows run order. Select a rule and use **Visual** to edit connected When, Unless, and Then steps. Use **Text** to type the same steps. The name, scope, and On switch are shared. Change order with the arrows. The Test button runs the entire automation on sample text.
+
+```text
+WHEN Regex: Sec (\d+)
+UNLESS Any hyperlink
+THEN Replace match: Section $1
+```
+
+Use the exact catalog label or key. Enter one step per line. Add AND or OR for more conditions, UNLESS for each exception, and THEN for each action. Append ! to a condition keyword to match case. The first space after a colon is a separator. Any further spaces are part of the value. Multiline values use a double colon followed by a JSON string. Invalid syntax stays in the editor until corrected or reset.
+
 Regex takes a JavaScript pattern without delimiters, for example `Sec (\d+)`, and supports replacements such as `Section $1`. Matching is per text run, so a match cannot cross a paragraph or a formatting boundary. Patterns must consume text. The worker stops on excessive matches or timeout. Signature and quoted reply detection is approximate.
 
 **Links** shows each target, the changes to it, and any warnings. You can restore an individual link or copy its URL. The checker removes recognized campaign and click identifiers, preserves other query values and fragments, and flags probable signed links, redirects, and Microsoft Safe Links without modifying them. It never opens links. It cannot detect every form of tracking or later changes by a mail gateway.
 
-Choose **Copy for Outlook** and paste into an HTML message using Keep Source Formatting. The tool writes both formatted HTML and plain text. The formatted copy retains basic emphasis, lists, and links. It omits images, unsupported link types, and complex Office styling. Keep signatures and attachments outside the selection.
+Choose **Copy text** and paste into an HTML message using Keep Source Formatting. The tool writes both formatted HTML and plain text. The formatted copy retains basic emphasis, lists, and links. It omits images, unsupported link types, and complex Office styling. Keep signatures and attachments outside the selection.
 
 ## Interface and workflow
 

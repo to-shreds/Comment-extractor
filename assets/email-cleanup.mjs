@@ -154,7 +154,7 @@ function group(container) {
 export function readEmail(html, text) {
   const body = make('div');
   const notes = { images: 0, hidden: 0, blocked: 0, plain: !html };
-  if ((html || text || '').length > 4000000) throw Error('Paste a smaller section of the message.');
+  if ((html || text || '').length > 4000000) throw Error('Paste a smaller section of text.');
   if (html) {
     // Inert input only. Never attach clipboard markup, CSS, or resource URLs.
     const tpl = document.implementation.createHTMLDocument('').createElement('template');
@@ -170,7 +170,7 @@ export function readEmail(html, text) {
       body.append(p);
     }
   }
-  if (!body.textContent.trim()) throw Error('Copy the message text in Outlook and paste it here.');
+  if (!body.textContent.trim()) throw Error('Copy some text and paste it here.');
   // Outlook wraps entire messages in several nested divs.
   for (const div of [...body.querySelectorAll('div')].reverse()) {
     if (div.closest('table,li,pre')) continue;

@@ -1,4 +1,4 @@
-export const WORKBENCH_VERSION = '7.6.0';
+export const WORKBENCH_VERSION = '7.7.0';
 
 export const FORMAT_LABELS = Object.freeze({
   docx: 'Word document', pdf: 'PDF', xlsx: 'Excel workbook', csv: 'CSV', pptx: 'PowerPoint presentation',

@@ -1,6 +1,6 @@
-import { inspectLink, prepareBody, paragraphSpacing, textNodes } from './email-cleanup.mjs?v=7.6.0';
+import { inspectLink, prepareBody, paragraphSpacing, textNodes } from './email-cleanup.mjs?v=7.7.0';
 
-export const scopes = {all:'Entire email',draft:'Draft only',signature:'Signature',quote:'Quoted replies',body:'Outside links',link:'Hyperlinks',heading:'Headings',list:'List items',table:'Table cells',first:'First paragraph',last:'Last paragraph',code:'Code',paragraph:'Paragraphs'};
+export const scopes = {all:'All text',draft:'Draft only',signature:'Signature',quote:'Quoted replies',body:'Outside links',link:'Hyperlinks',heading:'Headings',list:'List items',table:'Table cells',first:'First paragraph',last:'Last paragraph',code:'Code',paragraph:'Paragraphs'};
 export const triggers = {}, actions = {};
 function catalog(db,group,data){
   for(const [key,row] of Object.entries(data)){
@@ -37,14 +37,14 @@ catalog(triggers,'Formatting',{
  centered:'Centered text|Center alignment',indent:'Indented paragraph|Left margin or first line indent'
 });
 catalog(triggers,'Links',{
- link:'Any hyperlink|Any supported link',web:'Web link|HTTP or HTTPS',http:'Unencrypted HTTP|Addresses beginning with http://',mailto:'Email link|mailto: address',tel:'Telephone link|tel: address',
+ link:'Any hyperlink|Any supported link',web:'Web link|HTTP or HTTPS',http:'Unencrypted HTTP|Addresses beginning with http://',mailto:'Mail link|mailto: address',tel:'Telephone link|tel: address',
  domain:'Domain matches|Include subdomains|example.org',url:'Destination contains|Match part of a URL|/guidance/',param:'Query parameter exists|Check the parameter name|utm_source',
  tracked:'Known tracking parameter|UTM tags, click IDs and other trackers',query:'Has a query string|Links with ?key=value',fragment:'Has a bookmark|Links with #section',
  protected:'Protected or redirect link|Safe Links, tokens, signed addresses or redirects',mismatch:'Different display domain|Visible URL points to another host',
  short:'Shortened link|Recognized services such as bit.ly',review:'Link needs review|Potentially sensitive or ambiguous URLs',raw:'Visible URL|The link text is an address'
 });
 catalog(triggers,'Structure and privacy',{
- ...Object.fromEntries(Object.entries(scopes).filter(([k])=>!['all','link'].includes(k)).map(([k,v])=>[k,v+'|Match text in this part of the email'])),
+ ...Object.fromEntries(Object.entries(scopes).filter(([k])=>!['all','link'].includes(k)).map(([k,v])=>[k,v+'|Limit matches to this part of the selection'])),
  bullets:'Bulleted list|Unordered list item',numbered:'Numbered list|Ordered list item',hard:'Manual break|Paragraph contains an explicit line break',
  missing:'No blank line before|Paragraph follows another paragraph',extra:'Extra blank lines|More than one blank line before this paragraph',
  images:'Images in source|An image was omitted',hidden:'Hidden text in source|Hidden content was removed',blocked:'Unsupported links in source|An unsafe or unsupported target was omitted',plain:'Plain text paste|No HTML supplied',pixel:'Potential tracking pixel|Tiny image in source'
@@ -143,7 +143,7 @@ export function validate(book){
 async function regexMatches(tests,texts){
  const map=new Map();
  if(!tests.length)return map;
- const worker=new Worker(new URL('./rule-regex.js?v=7.6.0',import.meta.url));
+ const worker=new Worker(new URL('./rule-regex.js?v=7.7.0',import.meta.url));
  let timer;
  try{
   const result=await new Promise((resolve,reject)=>{

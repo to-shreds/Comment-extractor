@@ -1,6 +1,6 @@
-import {preset,execute,validate} from './rules.mjs?v=7.6.0';
-import {ruleEditor} from './rule-editor.mjs?v=7.6.0';
-import { readEmail, plainText } from './email-cleanup.mjs?v=7.6.0';
+import {preset,execute,validate} from './rules.mjs?v=7.7.0';
+import {ruleEditor} from './rule-editor.mjs?v=7.7.0';
+import { readEmail, plainText } from './email-cleanup.mjs?v=7.7.0';
 
 const $ = id => document.getElementById('email-' + id);
 const storageKey = 'comment-master:email-settings:v1';
@@ -14,11 +14,11 @@ const fields = Object.keys(none);
 const dialog = document.createElement('dialog');
 dialog.id = 'email-dialog';
 dialog.setAttribute('aria-labelledby', 'email-title');
-dialog.innerHTML = '<header><div><h2 id="email-title">Email cleanup</h2>' +
-  '<p>Paste your draft, review the changes, then copy it back to Outlook.</p></div>' +
-  '<button type="button" class="icon-btn" aria-label="Close email cleanup" id="email-close">×</button></header>' +
+dialog.innerHTML = '<header><div><h2 id="email-title">Text cleanup</h2>' +
+  '<p>Paste from any app, review the changes, and copy the result.</p></div>' +
+  '<button type="button" class="icon-btn" aria-label="Close text cleanup" id="email-close">×</button></header>' +
   '<div class="em-main"><div class="em-work">' +
-  '<div class="em-tabs" role="group" aria-label="Email views">' +
+  '<div class="em-tabs" role="group" aria-label="Text views">' +
   '<button type="button" data-em-view="clean" aria-pressed="true">Preview</button>' +
   '<button type="button" data-em-view="original" aria-pressed="false">As pasted</button>' +
   '<button type="button" data-em-view="links" aria-pressed="false">Links <span id="email-count">0</span></button>' +
@@ -26,14 +26,14 @@ dialog.innerHTML = '<header><div><h2 id="email-title">Email cleanup</h2>' +
   '<button type="button" id="email-clear"  disabled>Clear</button></div>' +
   '<div id="email-empty" tabindex="0" autofocus><div>' +
   '<svg viewBox="0 0 48 44" width="48" height="44" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
-  '<path d="M3 14 24 2l21 12v27H3z" stroke-linejoin="round"/><path d="M10 18V9h28v9" fill="#fff"/><path d="m3 14 21 14 21-14M3 41l16-16m26 16L29 25"/><path d="M16 15h16m-16 5h10" stroke="#b97848"/></svg>' +
-  '<h3>Paste an email here</h3><p>Use <kbd>Ctrl</kbd> + <kbd>V</kbd> to keep the links behind the text.</p>' +
+  '<path d="M8 3h23l9 9v29H8z M31 3v10h9" stroke-linejoin="round"/><path d="M15 18h18m-18 6h18m-18 6h11" stroke="#b97848"/></svg>' +
+  '<h3>Paste text here</h3><p>Use <kbd>Ctrl</kbd> + <kbd>V</kbd> to keep the links behind the text.</p>' +
   '<button class="btn btn-primary" id="email-paste" type="button">Paste from clipboard</button>' +
   '<small>Copy just the text you want to format. Leave out logos and attachments.</small></div></div>' +
   '<div id="email-review" hidden><div id="email-report" role="status"></div>' +
-  '<div id="email-paper" tabindex="0" aria-label="Email preview"></div>' +
+  '<div id="email-paper" tabindex="0" aria-label="Text preview"></div>' +
   '<div id="email-links" hidden tabindex="0" aria-label="Link review"></div><div id="email-changes" hidden></div></div></div>' +
-  '<aside aria-label="Email automation"><label for="email-recipe" class="em-heading">Automation</label>' +
+  '<aside aria-label="Text automation"><label for="email-recipe" class="em-heading">Automation</label>' +
   '<select id="email-recipe"><option value="outlook">Outlook cleanup</option><option value="links">Link cleanup</option>' +
   '<option value="spacing">Paragraph spacing</option><option value="saved" hidden>My default</option><option value="custom" hidden>Custom</option></select>' +
   '<div class="rb-controls"><button class="btn" id="email-edit" type="button">Edit rules</button><button class="btn" id="email-run" type="button">Run</button></div><div id="email-quick">' +
@@ -46,10 +46,10 @@ dialog.innerHTML = '<header><div><h2 id="email-title">Email cleanup</h2>' +
   '<label><input type="checkbox" id="email-quotes">Curly quotes and apostrophes</label>' +
   '<label><input type="checkbox" id="email-spaces">Use regular spaces and remove zero-width spaces</label>' +
   '<button type="button" id="email-save" class="btn btn-light">Save as my default</button></div>' +
-  '<p>Edit rules to build, test, import, or export automations. Saved rules stay in this browser.</p>' +
+  '<p>Edit rules visually or as text. Saved rules stay in this browser.</p>' +
   '<p>Every preset keeps basic formatting and skips images. The link check never visits a website.</p></aside></div>' +
   '<footer><div id="email-status" role="status" aria-live="polite"></div>' +
-  '<button type="button" class="btn btn-primary" id="email-copy" disabled>Copy for Outlook</button></footer>';
+  '<button type="button" class="btn btn-primary" id="email-copy" disabled>Copy text</button></footer>';
 document.body.append(dialog);
 
 let source, result, view = 'clean', revision = 0;
@@ -73,16 +73,16 @@ function commit(list,name,makeDefault,previous){
  const def=makeDefault?name:previous&&preferred===previous?name:preferred;
  localStorage.setItem(bookKey,JSON.stringify({book:list,preferred:def}));
  book=list;preferred=def;populate();use(name?'user-'+book.findIndex(a=>a.name===name):'outlook');
- if(!source)status(name?'Saved in this browser. Paste an email to use it.':'Automation deleted.');
+ if(!source)status(name?'Saved in this browser. Paste text to use it.':'Automation deleted.');
 }
 $('edit').onclick=()=>ruleEditor({book,builtins,initial:active(),isSaved:!!selected,commit});
-$('run').onclick=()=>{if(source)render(true);else status('Paste an email first.')};
+$('run').onclick=()=>{if(source)render(true);else status('Paste text first.')};
 
 const status = (text, warning = false) => {
   $('status').textContent = text;
   $('status').classList.toggle('em-warning', warning);
 };
-const hint = 'Processed in this tab. Closing clears the email.';
+const hint = 'Processed in this tab. Closing clears the text.';
 function options() {
   return Object.fromEntries(fields.map(key => [key, $(key).type === 'checkbox' ? $(key).checked : $(key).value]));
 }
@@ -175,7 +175,7 @@ function showLinks(links) {
       const current = revision;
       try {
         await navigator.clipboard.writeText(item.changed ? item.clean : item.raw);
-        if (current === revision) status('Copied this URL. Use Copy for Outlook to copy the full email.');
+        if (current === revision) status('Copied this URL. Use Copy text to copy all the text.');
       } catch {
         if (current === revision) status('Clipboard access is restricted. Select the URL and press Ctrl + C.', true);
       }
@@ -209,7 +209,7 @@ function report() {
   if (remaining) summary.push(remaining + ' to review');
   if (links.length && !remaining && !changed) summary.push('No known tracking parameters found');
   add(box,'div',summary.join(' · '), remaining ? 'em-warning' : 'em-good');
-  if (notes.plain) add(box,'div','Plain text only. Hidden link destinations were unavailable. Paste normally from Outlook to include them.','em-warning');
+  if (notes.plain) add(box,'div','Plain text only. Hidden link destinations were unavailable. Use a formatted paste to include them.','em-warning');
   else if (!source.body.querySelector('a[href]')) add(box,'div','No embedded links received. Only visible addresses could be checked.');
   if (notes.images || notes.hidden || notes.blocked) {
     const omitted = [notes.images && 'images', notes.hidden && 'hidden text', notes.blocked && 'unsupported links'].filter(Boolean);
@@ -256,7 +256,7 @@ async function render(force=false){
   $('copy').disabled=waiting||!!out.required;
   report();showLinks(out.links);showChanges();
   chooseView(view==='original'?'clean':view);
-  status(waiting?'Click Run to apply this automation.':out.required?'Approve or reject pending items in Changes.':'Copy the preview, then paste into an HTML email in Outlook.',!!out.required);
+  status(waiting?'Click Run to apply this automation.':out.required?'Approve or reject pending items in Changes.':'Copy the preview to keep formatting and links.',!!out.required);
  }catch(e){if(id===revision)status(e.message,true)}
 }
 function paste(html, text) {
@@ -324,7 +324,7 @@ $('copy').onclick = async () => {
     if (current === revision) copied = fallback(html,text);
   }
   if (current !== revision) return;
-  if (copied) status('Copied. Paste into Outlook using Keep Source Formatting.');
+  if (copied) status('Copied. Use Keep Source Formatting when pasting into Outlook.');
   else {
     chooseView('clean');
     $('paper').focus();
@@ -362,15 +362,15 @@ $('save').onclick = () => {
     recipes.saved = options();
     $('recipe').querySelector('[value=saved]').hidden = false;
     $('recipe').value = 'saved';
-    status('Saved for this browser. No email content was saved.');
-  } catch { status('This browser blocked saving. The options still work for this email.',true); }
+    status('Saved for this browser. Only your settings were saved.');
+  } catch { status('This browser blocked saving. The options still work for this text.',true); }
 };
 $('clear').onclick = clear;
 $('close').onclick = () => dialog.close();
 dialog.addEventListener('keydown',e => e.stopPropagation());
 dialog.addEventListener('close', () => {
   clear();
-  if (location.hash === '#email') history.replaceState(null,'',location.pathname + location.search);
+  if (['#text','#email'].includes(location.hash)) history.replaceState(null,'',location.pathname + location.search);
 });
 function open() {
   if (dialog.open) return;
@@ -381,5 +381,5 @@ function open() {
 }
 $('open').onclick = open;
 $('open').disabled = false;
-if (location.hash === '#email') open();
-window.addEventListener('hashchange', () => { if (location.hash === '#email') open(); });
+if (['#text','#email'].includes(location.hash)) open();
+window.addEventListener('hashchange', () => { if (['#text','#email'].includes(location.hash)) open(); });
