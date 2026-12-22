@@ -1,5 +1,16 @@
 # Comment Master Handoff
 
+## Comment Master 7.5.0 | December 22, 2026 ET
+
+[Email cleanup](https://commentmaster.toshreds.com/#email) · [App source](https://github.com/to-shreds/Comment-extractor/commit/41ab12cb77a1bd32ae2173aeff2147d35b41a810)
+
+Use the header button or #email without opening a document. The Outlook preset runs on paste and copies HTML and plain text. It uses 12 pt Calibri, black body text, blue links, one actual blank line between paragraphs, regular spaces, and removal of known tracking parameters. It preserves wrapped lines, compact lists, and basic emphasis. The Links view compares addresses and lets you keep an individual URL or copy it. The More menu has an opaque background on wide and narrow screens.
+
+Only explicitly saved settings persist per browser origin. Never store or send a draft, visit a pasted URL, or load remote images. Plain text cannot recover hidden destinations. Signed links, Safe Links, and redirects are flagged for review. Unsupported links, images, and complex styling may be omitted. Test native desktop Outlook with a disposable HTML draft and Keep Source Formatting if troubleshooting differences. Browser checks do not establish Outlook rendering.
+
+Both legacy suites, 57 unit tests, five privacy and offline tests, and 81 browser tests passed on Chromium 158. The nine new browser scenarios cover rich and plain clipboard input, spacing and repeat paste, link review, protected URLs, local-only handling, clipboard fallback, Word state, and responsive navigation. Additional URL checks passed for 630 query and fragment combinations. Use the current Chromium release for the PDF tests.
+
+
 ## Comment Master 7.4.1 | December 21, 2026 ET
 
 [Application source](https://github.com/to-shreds/Comment-extractor/commit/0d6d1642cf4031043e32b2764d0263ca383336a9) · [Public editor](https://commentmaster.toshreds.com/) · [Owner editor](https://comments.toshreds.com/)
