@@ -1,5 +1,5 @@
 const VERSION = "7.7.0";
-const BUILD_ID = "33a7cc58e393f0f2afd5a730";
+const BUILD_ID = "725415db663c130c651a53ee";
 const CACHE_PREFIX = 'comment-master-';
 const CORE_CACHE = `${CACHE_PREFIX}core-${VERSION}-${BUILD_ID}`;
 const OPTIONAL_CACHE = `${CACHE_PREFIX}optional-${VERSION}-${BUILD_ID}`;

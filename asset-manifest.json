@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "7.7.0",
-  "buildId": "33a7cc58e393f0f2afd5a730",
+  "buildId": "725415db663c130c651a53ee",
   "coreAssets": [
     "./assets/rules.mjs",
     "./assets/rule-editor.mjs",
@@ -344,8 +344,8 @@
       "sha256": "cc0e919147bb24afd51374798f4a5dfe69806958aba7d991af555df7931fcd20"
     },
     "./index.html": {
-      "bytes": 459742,
-      "sha256": "fe22e65d97eb1370c740daa8014ce6107223f3c3c3c996a7ed7fd24ebc35c0e2"
+      "bytes": 462890,
+      "sha256": "713026eabdb49e7f96d6cc131e43970b99f47d74ca5d4d3407170dc3aca62e4c"
     },
     "./manifest.webmanifest": {
       "bytes": 367,
@@ -353,7 +353,7 @@
     },
     "./service-worker.js": {
       "bytes": 14024,
-      "sha256": "1a86e55c5d0e1f08c3603eb39d2c283975db31daf575c5574d66886c5bb39d5a"
+      "sha256": "ca351e430e08fe636ec383e4a9288ac5ac7f4318247d6ed7f7636c46125a22bf"
     },
     "./vendor/dompurify/LICENSE": {
       "bytes": 11358,

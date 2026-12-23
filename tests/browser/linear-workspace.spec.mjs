@@ -419,3 +419,49 @@ test('duration ranges preview and export both comments and revisions',async({pag
     for(const t of stamps)expect(t>=start&&t<=start+5400000).toBe(true);
   }
 });
+
+test('continuous revisions share a row while edits preserve individual Word IDs', async ({ page }) => {
+  const zip = await JSZip.loadAsync(fixture.buffer);
+  const part = 'word/document.xml';
+  const change = (id, text, kind = 'del', author = 'Pat', second = 0) => {
+    const tag = kind === 'del' ? 'delText' : 't';
+    return `<w:${kind} w:id="${id}" w:author="${author}" w:date="2026-01-01T00:00:0${second}Z"><w:r><w:${tag} xml:space="preserve">${text}</w:${tag}></w:r></w:${kind}>`;
+  };
+  const body = [
+    change(101, 'A '), change(102, 'claim '), '<w:proofErr w:type="spellStart"/>',
+    change(103, 'that was '), change(104, 'authorized.'),
+    change(105, 'New ', 'ins'), change(106, 'text', 'ins'),
+    change(107, 'First'), '<w:r><w:t>gap</w:t></w:r>', change(108, 'Second'),
+    change(109, 'Third', 'del', 'Lee'), change(110, 'Fourth', 'del', 'Lee', 1),
+    '</w:p><w:p>', change(111, 'Fifth', 'del', 'Lee', 1)
+  ].join('');
+  zip.file(part, (await zip.file(part).async('string')).replace('<w:body>', '<w:body><w:p>' + body + '</w:p>'));
+  await shell(page);
+  await upload(page, { ...fixture, buffer: await zip.generateAsync({ type: 'nodebuffer' }) });
+  await jump(page, 'review');
+  const rows = page.locator('#data-body tr');
+  const row = rows.filter({ hasText: 'A claim that was authorized.' });
+  await expect(row).toHaveCount(1);
+  await expect(rows.filter({ hasText: 'New text' })).toHaveCount(1);
+  for (const word of ['First', 'Second', 'Third', 'Fourth', 'Fifth']) {
+    await expect(rows.locator('[data-field="text"]').filter({ hasText: new RegExp('^' + word + '$') })).toHaveCount(1);
+  }
+  await row.locator('[data-field="author"]').fill('Updated');
+  await page.locator('#linear-review-search').click();
+  await row.locator('[data-field="text"]').fill('A request that was authorized.');
+  await page.locator('#linear-review-search').click();
+  const saved = await page.evaluate(() => window.CommentMasterWord.snapshot().items);
+  expect(saved.find(i => i.id === '101')).toMatchObject({ author: 'Updated', text: 'A request that was authorized.' });
+  await jump(page, 'download');
+  const result = await JSZip.loadAsync((await download(page, '#linear-download-document')).bytes);
+  const xml = await result.file(part).async('string');
+  const changes = await page.evaluate(source => {
+    const doc = new DOMParser().parseFromString(source, 'application/xml');
+    return Array.from(doc.getElementsByTagNameNS('*', 'del')).map(node =>
+      [node.getAttribute('w:id'), node.getAttribute('w:author'), node.textContent]);
+  }, xml);
+  expect(changes.slice(0, 4)).toEqual([
+    ['101', 'Updated', 'A '], ['102', 'Updated', 'request '],
+    ['103', 'Updated', 'that was '], ['104', 'Updated', 'authorized.']
+  ]);
+});

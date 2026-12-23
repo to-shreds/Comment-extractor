@@ -1,5 +1,9 @@
 # Comment Master Handoff
 
+## Continuous redlines | December 23, 2026 ET
+
+Build 725415db663c130c651a53ee retains version 7.7.0. In index.html, groupRedlines combines adjacent plain insertions or deletions with matching reviewer and date metadata, including across proofing and bookmark markers. Use items for review and records for per-ID verification and undo replay. Keep XML boundaries and original whitespace. Regression in tests/browser/linear-workspace.spec.mjs checks table edits and downloaded XML. Both legacy suites, 60 unit checks, five privacy checks, and three targeted browser tests passed. Synthetic DOCX only. Shared Cloudflare release requires a new utilities build pin, package tests, deployment, and host verification. Preserve the owner binding.
+
 ## Comment Master 7.7.0 | December 22, 2026 ET
 
 [Text cleanup](https://commentmaster.toshreds.com/#text) · [Source](https://github.com/to-shreds/Comment-extractor/commit/999f1ad7888276e87daf37f4b5ae3a3b97be6358)
