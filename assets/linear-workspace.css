@@ -319,3 +319,10 @@ body[data-route="home"] #status, body[data-route="home"] #error-log { display: n
   .brand-block h1 { font-size: 16px; white-space: nowrap; }
   .brand-mark { width: 32px; height: 32px; }
 }
+
+/* Reserve enough space for the native time picker, including seconds. */
+#linear-section-review[data-review-layout='table'] #linear-mount-review #data-table .col-date { width: 251px; }
+#linear-section-review[data-review-layout='table'] #linear-mount-review #data-table { min-width: 840px; }
+#linear-section-review[data-review-layout='table'] #linear-mount-review #data-body input[type='datetime-local'] { font: 12px system-ui, sans-serif; padding-inline: 5px; }
+#linear-mount-review .cm-thread { color: var(--cm-petrol, #315d55); font-weight: 650; margin-bottom: 6px; }
+#linear-mount-review .cm-reply { border-left: 3px solid var(--cm-copper, #a36d46); padding-left: 8px; }

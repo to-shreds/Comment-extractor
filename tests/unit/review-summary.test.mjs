@@ -51,8 +51,8 @@ test('timestamps remain explicitly UTC when the stored value is UTC', () => {
   assert.equal(summaryRows(items).rows[1].date, '');
 });
 test('reply and moved-text action labels are retained', () => {
-  const rows = summaryRows([{ type: 'com', replyToId: '12' }, { type: 'moveFrom', text: 'old' }, { type: 'moveTo', text: 'new' }]).rows;
-  assert.equal(rows[0].action, 'Comment (reply to 12)');
+  const rows = summaryRows([{ type: 'com', parentNumber: 2, resolved: true }, { type: 'moveFrom', text: 'old' }, { type: 'moveTo', text: 'new' }]).rows;
+  assert.equal(rows[0].action, 'Reply to comment #2 · Resolved');
   assert.equal(rows[1].action, 'Moved from');
   assert.equal(rows[2].action, 'Moved to');
 });

@@ -13,8 +13,8 @@ test('default quotes, literal matching, formatted links, exceptions, control flo
  await paste(page,'"It\'s a \'test\'." The clients\' plans from \'99.');
  await expect(page.locator('#email-paper')).toHaveText('“It’s a ‘test’.” The clients’ plans from ’99.');
  const actual=await page.evaluate(async()=>{
-  const {execute,validate,rule,actions,triggers}=await import('/assets/rules.mjs?v=7.7.0');
-  const {readEmail,plainText}=await import('/assets/email-cleanup.mjs?v=7.7.0');
+  const {execute,validate,rule,actions,triggers}=await import('/assets/rules.mjs?v=7.8.0');
+  const {readEmail,plainText}=await import('/assets/email-cleanup.mjs?v=7.8.0');
   const src=readEmail('<p>Plan 22 and Plan 4</p><p><a href="https://example.test/?ref=9&id=3&utm_source=campaign&extra=1">Plan 9</a></p><p>Regards,</p><p>Plan 5</p><blockquote>Plan 8</blockquote>');
   const r=rule('Revise','regex',[['replace','Policy $1'],['bold']],['link'],'draft');
   r.when[0].value='Plan (\\d+)';r.when.push({key:'paragraph',value:''});

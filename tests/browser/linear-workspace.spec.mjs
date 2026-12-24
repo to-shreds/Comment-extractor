@@ -7,7 +7,7 @@ let fixture;
 test.beforeAll(async () => { fixture = await createReviewDocx(); });
 async function shell(page) {
   await page.goto('/');
-  await page.waitForFunction(() => window.CommentMasterLinear?.version === '7.7.0');
+  await page.waitForFunction(() => window.CommentMasterLinear?.version === '7.8.0');
 }
 async function jump(page, key) {
   const toggle = page.locator('#linear-sidebar-toggle');
@@ -464,4 +464,97 @@ test('continuous revisions share a row while edits preserve individual Word IDs'
     ['101', 'Updated', 'A '], ['102', 'Updated', 'request '],
     ['103', 'Updated', 'that was '], ['104', 'Updated', 'authorized.']
   ]);
+});
+
+async function threadedFixture({ mismatch=false }={}) {
+  const zip=await JSZip.loadAsync(fixture.buffer);
+  const part = 'word/document.xml';
+  const meta='w:author="Sam" w:date="2026-01-01T00:00:00Z"';
+  const side=(kind,id,name,lang,tag)=>`<w:p><w:r><w:t>Context ${kind}</w:t></w:r><w:${kind}RangeStart w:id="${id}" w:name="${name}" ${meta}/><w:${kind} w:id="${id+1}" ${meta}><w:r><w:${tag}>${lang}</w:${tag}></w:r></w:${kind}><w:${kind}RangeEnd w:id="${id}"/></w:p>`;
+  const move=side('moveFrom',20,'changeA','Moved provision','delText')+side('moveTo',22,mismatch?'other':'changeA','Moved provision','t');
+  zip.file(part,(await zip.file(part).async('string')).replace('<w:sectPr>',move+'<w:sectPr>'));
+  const c='word/comments.xml';
+  zip.file(c,(await zip.file(c).async('string')).replace('<w:comments ','<w:comments xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" ')
+    .replace('<w:p>','<w:p w14:paraId="0000000A">')
+    .replace('</w:comments>','<w:comment w:id="7" w:author="Avery"><w:p w14:paraId="0000000B"><w:r><w:t>Confirmed.</w:t></w:r></w:p></w:comment></w:comments>'));
+  zip.file('word/commentsExtended.xml','<w15:commentsEx xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml"><w15:commentEx w15:paraId="0000000A" w15:done="1"/><w15:commentEx w15:paraId="0000000B" w15:paraIdParent="0000000A" w15:done="0"/></w15:commentsEx>');
+  return {...fixture,buffer:await zip.generateAsync({type:'nodebuffer'})};
+}
+
+test('named moves and threaded comments stay readable in review and export', async ({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await shell(page); await upload(page, await threadedFixture()); await jump(page,'review');
+  const rows=page.locator('#data-body tr');
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(0)).toContainText('Comment #1 · Resolved');
+  await expect(rows.nth(1)).toContainText('Reply to comment #1 by Alex');
+  const move=rows.filter({hasText:'Moved provision'});
+  await expect(move).toHaveCount(1);
+  await move.locator('summary').filter({hasText:'Original and destination'}).click();
+  await expect(move).toContainText('Context moveFrom');
+  await expect(move).toContainText('Context moveTo');
+  const width=await page.locator('#linear-mount-review .activity-table-wrap').evaluate(w=>[w.clientWidth,w.scrollWidth]);
+  expect(width[1]).toBeLessThanOrEqual(width[0]+1);
+  const date = rows.first().locator('[data-field="date"]');
+  expect(await date.evaluate(d=>d.scrollWidth-d.clientWidth)).toBeLessThanOrEqual(1);
+  await move.locator('[data-field="author"]').fill('Revised');
+  await page.locator('#linear-review-search').click();
+  await openSummary(page);
+  const zip=await JSZip.loadAsync((await download(page,'#summary-download')).bytes);
+  const xml=await zip.file('word/document.xml').async('string');
+  expect(xml).toContain('Reply to comment #1');
+  expect(xml).toContain('Comment #1 · Resolved');
+  expect(xml.match(/<w:tr>/g)).toHaveLength(6);
+  expect(xml).toContain('>Moved<');
+  expect(xml).not.toContain('reply to 0');
+  const updated=await JSZip.loadAsync((await download(page,'#linear-download-document')).bytes);
+  const edited=await updated.file('word/document.xml').async('string');
+  expect(edited.match(/w:author="Revised"/g)).toHaveLength(4);
+  expect(edited.match(/w:name="changeA"/g)).toHaveLength(2);
+  expect(await updated.file('word/commentsExtended.xml').async('string')).toContain('w15:done="1"');
+});
+
+test('unmatched named move ranges stay separate', async ({page})=>{
+  await shell(page); await upload(page,await threadedFixture({mismatch:true})); await jump(page,'review');
+  await expect(page.locator('#data-body tr')).toHaveCount(8);
+});
+
+test('encrypted recovery requires opt-in, unlocks after reload and clears on download', async ({page})=>{
+  await shell(page); await upload(page); await rename(page,'Private Reviewer');
+  const saved=()=>page.evaluate(()=>sessionStorage.getItem('comment-master.draft.v1'));
+  expect(await saved()).toBeNull();
+  await page.locator('#cm-recovery summary').click();
+  const passphrase='Synthetic recovery phrase 2026';
+  await page.locator('#cm-recovery-pass').fill(passphrase);
+  await page.locator('#cm-recovery-start').click();
+  await expect(page.locator('#cm-recovery-status')).toContainText('Encrypted draft saved',{timeout:30000});
+  const raw=await saved();
+  expect(raw).not.toContain('Private Reviewer');
+  expect(raw).not.toContain(passphrase);
+  expect(raw).not.toContain(fixture.name);
+  page.on('dialog',d=>d.accept());
+  await page.reload();
+  await page.locator('#cm-recovery-pass').fill('wrong password');
+  await page.locator('#cm-recovery-restore').click();
+  await expect(page.locator('#cm-recovery-status')).toContainText('Could not unlock');
+  await page.locator('#cm-recovery-pass').fill(passphrase);
+  await page.locator('#cm-recovery-restore').click();
+  await expect(page.locator('#linear-filename')).toHaveText(fixture.name);
+  await expect(page.locator('#linear-save-status')).toContainText('Edits not yet downloaded');
+  await jump(page,'download');
+  const result=await JSZip.loadAsync((await download(page,'#linear-download-document')).bytes);
+  expect(await result.file('word/comments.xml').async('string')).toContain('Private Reviewer');
+  expect(await saved()).toBeNull();
+});
+
+test('a never-enabled tab warns about unsaved edits and a deleted draft stays deleted',async({page})=>{
+  await shell(page); await upload(page); await rename(page,'Test Reviewer');
+  expect(await page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true})))).toBe(true);
+  await page.locator('#cm-recovery summary').click();
+  await page.locator('#cm-recovery-pass').fill('Synthetic recovery phrase 2026');
+  await page.locator('#cm-recovery-start').click();
+  await expect(page.locator('#cm-recovery-status')).toContainText('Encrypted draft saved',{timeout:30000});
+  await page.locator('#cm-recovery-clear').click();
+  await rename(page,'New Reviewer');
+  expect(await page.evaluate(()=>sessionStorage.getItem('comment-master.draft.v1'))).toBeNull();
 });

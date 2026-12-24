@@ -33,10 +33,16 @@ export function summaryRows(items, options = {}) {
   const rows = (items || []).filter((item) => item.type === 'com' ? opts.comments : opts.redlines);
   if (!rows.length) throw new Error('There are no matching comments or redlines to include.');
   if (rows.length > 100000) throw new Error('This summary exceeds the 100,000-row safety limit.');
+  const parents = new Set(rows.map(r => r.parentNumber).filter(Boolean));
+  const action = item => {
+    if (item.type !== 'com') return ({ ins: 'Addition', del: 'Deletion', move: 'Moved', moveFrom: 'Moved from', moveTo: 'Moved to', format: 'Formatting change' }[item.type] || item.label || 'Tracked change');
+    let label = parents.has(item.commentNumber) ? 'Comment #' + item.commentNumber : 'Comment';
+    if (item.parentNumber) label = (parents.has(item.commentNumber) ? label + ' · ' : '') + 'Reply to comment #' + item.parentNumber;
+    return label + (item.resolved ? ' · Resolved' : '');
+  };
   return { options: opts, rows: rows.map((item) => ({
     name: item.author || '', date: String(item.date || '').replace(/^(\d{4}-\d{2}-\d{2})T/, '$1\n').replace(/Z$/, ' UTC'), original: item.original ?? item.on ?? '',
-    action: item.type === 'com' ? (item.replyToId ? `Comment (reply to ${item.replyToId})` : 'Comment') :
-      ({ ins: 'Addition', del: 'Deletion', moveFrom: 'Moved from', moveTo: 'Moved to', format: 'Formatting change' }[item.type] || item.label || 'Tracked change'),
+    action: action(item),
     redline: item.type === 'com' ? '' : item.text || '', comment: item.type === 'com' ? item.text || '' : '',
     page: item.pg || '', part: item.partLabel || item.part || '', type: item.type
   })) };

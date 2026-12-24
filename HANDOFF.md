@@ -1,5 +1,15 @@
 # Comment Master Handoff
 
+## Word review 7.8.0 | PRIVATE CANDIDATE | December 23, 2026 ET
+
+The public release is still 7.7.0. This candidate builds on Comment-extractor main at 0aa1c28a3426160df1fb0765e50bce9567b297b4. Build cd0dfd609490bab8171f2b56 includes matching Pages assets. The source of truth remains index.html and src/. Use npm run build:pages to regenerate runtime files.
+
+Named moves in a single story with matching text and attribution share a row with expandable context. Ambiguous, unmatched, or multi-paragraph pairs stay separate. Names and dates apply to every move record. Edit paired move language in Word. Keep raw record IDs for undo and export verification. Document order now threads replies and summary actions use visible comment numbers and resolved status. Laptop date inputs have more room. The unload warning already existed.
+
+Optional encrypted recovery is off by default and covers applied edits for one Word file up to 2 MB. Use a unique passphrase. Unlock after reloading the same tab. Drafts expire after 30 minutes from their last save, with cleanup on the next access for suspended tabs. This feature preserves the edited document and metadata. Undo history and uncommitted text are excluded. See README for deletion and browser behavior.
+
+Passed both legacy suites, all 60 unit tests, five privacy checks and ten targeted Chromium tests, including synthetic move pairs, threaded replies, encrypted recovery and verified Word export. No client document, real Word, or full browser matrix was used. No deployment, signing, Actions cost or public source change. Before publication, run full QA, review the public repository and commit identity, then regenerate and verify the shared Cloudflare utilities package from this exact source. Refresh release pins and verify both public and protected routes.
+
 ## Continuous redlines | December 23, 2026 ET
 
 Build 725415db663c130c651a53ee retains version 7.7.0. In index.html, groupRedlines combines adjacent plain insertions or deletions with matching reviewer and date metadata, including across proofing and bookmark markers. Use items for review and records for per-ID verification and undo replay. Keep XML boundaries and original whitespace. Regression in tests/browser/linear-workspace.spec.mjs checks table edits and downloaded XML. Both legacy suites, 60 unit checks, five privacy checks, and three targeted browser tests passed. Synthetic DOCX only. [Cloudflare release](https://github.com/to-shreds/infrastructure/actions/runs/51404353902) succeeded on December 23. Shared toshreds-utilities version f92b5c9f-61e7-46e0-b470-f9e2bc48a11c at 100%. Prior 07cc0263-f4d0-4646-9be7-8c8df72a58b7 for authorized recovery only. Both public hosts matched the reviewed script. Live Chromium showed four synthetic deletion fragments as one row. The downloaded Word file preserved all four IDs and applied the new author to all four, leaving separate deletions untouched. The protected route redirected to Access and public AI paths returned 404. Future releases require updated pins and separate compute authorization.

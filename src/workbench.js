@@ -1,4 +1,4 @@
-import { initLinearWorkspace } from './linear-workspace.mjs?v=7.7.0';
+import { initLinearWorkspace } from './linear-workspace.mjs?v=7.8.0';
 import * as pdfjsLib from '../vendor/pdfjs/pdf.mjs';
 import DOMPurify from '../vendor/dompurify/purify.es.mjs';
 import { marked } from '../vendor/marked/marked.esm.js';
@@ -6,7 +6,7 @@ import {
   WORKBENCH_VERSION, assertSafeFiles, contextualSuggestions, detectFormat,
   escapeHtml, extensionOf, formatLabel, humanBytes, parsePageRanges,
   productFilename, safeFilename, yieldToMain
-} from './workbench-core.mjs?v=7.7.0';
+} from './workbench-core.mjs?v=7.8.0';
 import {
   addPdfMarks, containsRawString, createPdfFromImages, createTextPdf,
   extractPdf, fillAndFlattenPdf, inspectPdfStructure, loadPdf, mergePdfInputs,
@@ -2986,6 +2986,7 @@ async function clearLocalWorkspace() {
   const wordWork = Boolean(window.CommentMasterWord && window.CommentMasterWord.hasDocument());
   const hasWork = app.homeFiles.length || pdfState.file || toolState.binder.length || toolState.convert.length || toolState.batch.length || app.cleanWordFile || comparisonWork || wordWork;
   if (hasWork && !window.confirm('Clear selected files, PDF working changes, queues, and completed in-memory results from this browser tab? Saved downloads are not affected.')) return;
+  window.dispatchEvent(new CustomEvent('commentmaster:workspace-cleared'));
   await stageHomeFiles([], { skipUnsavedWarning: true });
   toolState.binder = []; toolState.convert = []; toolState.batch = []; toolState.batchResults = []; toolState.inspectorFiles = [];
   app.cleanWordFile = null; app.cleanWordSourceToken = null; app.result = null;

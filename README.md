@@ -2,11 +2,19 @@
 
 [Verified Word exports, category undo, saved presets and timing results](docs/EXPORT-CHECKS.md)
 
-Comment Master v7.7.0 processes pasted text, Word documents, and PDFs in your browser.
+Comment Master v7.8.0 processes pasted text, Word documents, and PDFs in your browser.
 
 The application is a static site. It does not require an installer, a local server, a browser extension, a cloud document-processing service, or a third-party account. Documents are processed in the browser and are not uploaded by Comment Master.
 
 Since v7.2.1, the main Word upload uses the browser's standard file picker. Version-specific URLs for the app's CSS and JavaScript prevent a waiting older service worker from serving incompatible cached code alongside a newer Home page. The current service worker also serves those versioned URLs from its verified offline cache.
+
+## Word review and recovery
+
+In document order, replies follow their parent comments. The parent number and resolved status appear in the review table and the Action column of the Word summary. Expand Original and destination for matching named moves. Reviewer and timestamp changes apply to both locations. Edit moved text in Word. Ambiguous or incomplete move pairs stay separate.
+
+Recovery is off by default. After loading a Word file up to 2 MB, open **Recovery for this tab** and set a unique passphrase of at least 12 characters. Once the encrypted save is confirmed, refresh the same tab and enter the passphrase to restore applied edits. The recovered Word document starts a new undo history. Uncommitted keystrokes, open comparison panels, and PDF work are not included.
+
+The optional draft includes the complete Word file and its metadata. This tab keeps an encrypted copy in session storage using a passphrase-derived, nonextractable Web Crypto key. No passphrase or key is written to storage by Comment Master. A draft expires 30 minutes after its latest save and is cleared when the app next runs if the tab is suspended. Turning recovery off, clearing the workspace, replacing the active protected document, or initiating a successful Word export also clears that draft. A browser may duplicate a tab’s session storage or restore it after a restart. Download the file to retain changes.
 
 ## Text cleanup
 
@@ -44,7 +52,7 @@ The final actions are **Download updated document** and **Download comment/redli
 
 The optional appendix uses the exact current working package from which the summary was generated. It inserts directly formatted summary pages before the original body without reconstructing its contents. Every other package part remains byte-for-byte unchanged, and removing the inserted summary XML restores the exact source main-document XML. Existing document content, images, relationships, comments, revisions, and section properties are retained. Adding pages can change overall pagination and field results. Digitally signed packages or special initial continuous/odd/even/column section breaks are refused rather than silently altering their semantics; download the summary separately in those cases.
 
-No edit forces a download. Original files are never overwritten. Document state remains in memory in the current tab, not in remote storage.
+No edit forces a download. Original files are never overwritten. Document state stays in memory unless you opt into encrypted tab recovery.
 
 ## Previous release: v7.3.1
 
@@ -111,7 +119,7 @@ All production runtime assets are committed under the repository root and served
 - The Content Security Policy permits connections only to the same origin and browser-created blob URLs.
 - External links found inside Word files are inventoried without being contacted.
 - The service worker caches an exact allowlist of application assets. It does not cache arbitrary requests or opened documents.
-- Document state is held in memory for the current tab. Comment Master does not place document contents in `localStorage`, IndexedDB, OPFS, or the service-worker cache.
+- Document state is held in memory by default. Optional recovery stores one encrypted draft in session storage. Comment Master does not place document contents in `localStorage`, IndexedDB, OPFS, or the service-worker cache.
 - Clear Local Workspace releases in-memory queues, PDF state, OCR workers, results, and object URLs. Optional cached engines can be cleared separately.
 - ZIP-based inputs are checked for unsafe paths, unreasonable entry counts, per-entry and aggregate expanded size, and CRC integrity where applicable. DOCX loading requires core package parts, and edited, comparison, and Clean Word outputs are reopened with CRC checks and validated required or changed XML parts before delivery. Imported XML rejects entity declarations and malformed documents.
 - Expanded workbench selection limits are 250 MB per file, 500 MB combined, and 100 files. The PDF viewer also applies a 2,000-page limit and decoded-pixel limits.

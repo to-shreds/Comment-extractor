@@ -1,4 +1,4 @@
-import { inspectLink, prepareBody, paragraphSpacing, textNodes } from './email-cleanup.mjs?v=7.7.0';
+import { inspectLink, prepareBody, paragraphSpacing, textNodes } from './email-cleanup.mjs?v=7.8.0';
 
 export const scopes = {all:'All text',draft:'Draft only',signature:'Signature',quote:'Quoted replies',body:'Outside links',link:'Hyperlinks',heading:'Headings',list:'List items',table:'Table cells',first:'First paragraph',last:'Last paragraph',code:'Code',paragraph:'Paragraphs'};
 export const triggers = {}, actions = {};
@@ -143,7 +143,7 @@ export function validate(book){
 async function regexMatches(tests,texts){
  const map=new Map();
  if(!tests.length)return map;
- const worker=new Worker(new URL('./rule-regex.js?v=7.7.0',import.meta.url));
+ const worker=new Worker(new URL('./rule-regex.js?v=7.8.0',import.meta.url));
  let timer;
  try{
   const result=await new Promise((resolve,reject)=>{

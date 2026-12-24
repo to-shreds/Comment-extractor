@@ -1,6 +1,6 @@
-import {preset,execute,validate} from './rules.mjs?v=7.7.0';
-import {ruleEditor} from './rule-editor.mjs?v=7.7.0';
-import { readEmail, plainText } from './email-cleanup.mjs?v=7.7.0';
+import {preset,execute,validate} from './rules.mjs?v=7.8.0';
+import {ruleEditor} from './rule-editor.mjs?v=7.8.0';
+import { readEmail, plainText } from './email-cleanup.mjs?v=7.8.0';
 
 const $ = id => document.getElementById('email-' + id);
 const storageKey = 'comment-master:email-settings:v1';

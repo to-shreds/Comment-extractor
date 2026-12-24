@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#284c4e">
   <meta name="color-scheme" content="light">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>Comment Master v7.7.0</title>
+  <title>Comment Master v7.8.0</title>
   <style>
 :root {
   color-scheme: light;
@@ -344,10 +344,10 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 }
 
   </style>
-  <link rel="stylesheet" href="assets/workbench.css?v=7.7.0">
-  <link rel="stylesheet" href="assets/linear-workspace.css?v=7.7.0">
-  <link rel="stylesheet" href="assets/editorial-theme.css?v=7.7.0">
-  <link rel="stylesheet" href="assets/email.css?v=7.7.0">
+  <link rel="stylesheet" href="assets/workbench.css?v=7.8.0">
+  <link rel="stylesheet" href="assets/linear-workspace.css?v=7.8.0">
+  <link rel="stylesheet" href="assets/editorial-theme.css?v=7.8.0">
+  <link rel="stylesheet" href="assets/email.css?v=7.8.0">
   <script>
 
 
@@ -659,7 +659,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 (function () {
   'use strict';
 
-  const VERSION = '7.7.0';
+  const VERSION = '7.8.0';
   const WML_TRANSITIONAL = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const WML_STRICT = 'http://purl.oclc.org/ooxml/wordprocessingml/main';
   const WML_NAMESPACES = new Set([WML_TRANSITIONAL, WML_STRICT]);
@@ -1559,7 +1559,128 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     }
   }
 
+  // Named Word moves have independent range IDs and revision IDs. Only group
+  // unambiguous, closed ranges in one story with matching text and attribution.
+  function groupMoves(records, docState) {
+    const moves = records.filter(r => /^move(?:From|To)(?:RangeStart)?$/.test(r.revisionKind));
+    if (!moves.length) return records;
+    const byNode = new Map(moves.map(r => [r.node, r]));
+    const grouped = new Map(), hidden = new Set();
+    for (const path of new Set(moves.map(r => r.xmlPath))) {
+      const root = docState.xmlDocs.get(path);
+      const pairs = new Map(), ranges = new Map(), ambiguous = new Set();
+      const ends = new Set();
+      for (const node of Array.from(root.getElementsByTagNameNS(docState.wNs, '*'))) {
+        const kind = node.localName;
+        if (!/^move(?:From|To)(?:RangeStart|RangeEnd)?$/.test(kind)) continue;
+        const side = kind.startsWith('moveFrom') ? 'moveFrom' : 'moveTo';
+        const record = byNode.get(node);
+        if (kind === side) {
+          if (ranges.size !== 1) continue;
+          for (const range of ranges.values()) {
+            if (range.side === side && record) range.content.push(record);
+            else range.invalid = true;
+          }
+          continue;
+        }
+        const id = readWAttribute(node, 'id', docState).value;
+        const key = side + ':' + id;
+        if (kind.endsWith('RangeEnd')) {
+          if (ends.has(key)) ambiguous.add(key);
+          ends.add(key);
+          if (ranges.has(key)) ranges.get(key).closed = true;
+          ranges.delete(key);
+          continue;
+        }
+        const name = readWAttribute(node, 'name', docState).value;
+        const range = { key, side, marker:record, content:[], invalid:!name || !id || !record };
+        if (ranges.size) {
+          range.invalid = true;
+          if (ranges.size === 1) ranges.values().next().value.invalid = true;
+        }
+        if (ends.has(key)) ambiguous.add(key);
+        ranges.set(key, range);
+        if (!pairs.has(name)) pairs.set(name, []);
+        pairs.get(name).push(range);
+      }
+      for (const pair of pairs.values()) {
+        if (pair.length !== 2 || pair.some(r => r.invalid || !r.closed || !r.content.length || ambiguous.has(r.key))) continue;
+        const from = pair.find(r => r.side === 'moveFrom'), to = pair.find(r => r.side === 'moveTo');
+        if (!from || !to) continue;
+        const source = from.content[0], destination = to.content[0];
+        const text = side => side.content.map(c => c.text).join('');
+        const language = text(from);
+        if (!language || language !== text(to)) continue;
+        const members = pair.flatMap(r => [r.marker, ...r.content]);
+        if (members.some(r => r.authorPresent && r.author !== source.author || r.datePresent && r.date !== source.date)) continue;
+        const contexts = [source, destination].map(r => closestWordAncestor(r.node,'p',docState));
+        if (pair.some(r => r.content.some(c => closestWordAncestor(c.node,'p',docState) !==
+            (r === from ? contexts[0] : contexts[1])))) continue;
+        const anchor = members[0];
+        for (const r of members) hidden.add(r);
+        grouped.set(anchor, { ...source, type:'move', label:'Moved', short:'MOVE', text:language,
+          order:anchor.order, canEditText:false, fragments:members, moveContexts:contexts, moveDestination:destination });
+      }
+    }
+    return records.flatMap(r => grouped.has(r) ? [grouped.get(r)] : hidden.has(r) ? [] : [r]);
+  }
+
+  // Place replies directly below their parent in document order. Filters and
+  // explicit sorts may hide the parent, so retain a stable human-facing number.
+  function threadComments(rows) {
+    const children = new Map(), byUid = new Map();
+    for (const row of rows) if (row.type === 'com') {
+      byUid.set(row.uid, row);
+      if (row.replyToUid) {
+        if (!children.has(row.replyToUid)) children.set(row.replyToUid, []);
+        children.get(row.replyToUid).push(row);
+      }
+    }
+    const output = [], seen = new Set();
+    let number = 0;
+    for (const row of rows) {
+      if (row.type !== 'com') { output.push(row); continue; }
+      if (row.replyToUid) continue;
+      const stack = [row];
+      while (stack.length) {
+        const current = stack.pop();
+        if (seen.has(current.uid)) continue;
+        current.commentNumber = ++number;
+        const parent = byUid.get(current.replyToUid);
+        if (parent) {
+          current.parentNumber = parent.commentNumber;
+          current.order = parent.order;
+          current.pg ||= parent.pg;
+          current.on ||= parent.on;
+          current.part = parent.part;
+          current.partLabel = parent.partLabel;
+        }
+        output.push(current);
+        seen.add(current.uid);
+        const replies = children.get(current.uid) || [];
+        for (let i = replies.length - 1; i >= 0; i--) stack.push(replies[i]);
+      }
+    }
+    // Malformed cycles must not suppress records or invent a relationship.
+    for (const row of rows) if (row.type === 'com' && !seen.has(row.uid)) {
+      row.replyToUid = row.replyToId = '';
+      row.commentNumber = ++number;
+      output.push(row);
+    }
+    output.forEach((row, i) => { row.reviewOrder = i; });
+    return output;
+  }
+
+  function reviewLabel(item, includeAuthor = true) {
+    if (item.type !== 'com') return item.label;
+    const parent = item.parentNumber && state.itemByUid.get(item.replyToUid);
+    const author = includeAuthor && parent?.author ? ' by ' + parent.author : '';
+    const label = item.parentNumber ? 'Reply to comment #' + item.parentNumber + author : 'Comment #' + item.commentNumber;
+    return label + (item.resolved ? ' · Resolved' : '');
+  }
+
   function patchFragments(group, field, value) {
+    if (group.type === 'move' && field === 'text') throw new Error('Edit moved language in Word to preserve both locations.');
     if (field !== 'text') {
       for (const part of group.fragments) patchItemField(part, field, value);
       Object.assign(group, { [field]: value, [field + 'Present']: value !== '' });
@@ -1649,7 +1770,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     linkCommentReplies(items, docState);
     items.sort((a, b) => compareValues(a.order, b.order) || compareValues(a.uid, b.uid));
     docState.records = items;
-    docState.items = groupRedlines(items, docState);
+    docState.items = threadComments(groupMoves(groupRedlines(items, docState), docState));
     docState.itemByUid = new Map(docState.items.map((item) => [item.uid, item]));
     if (docState === state.doc) {
       state.itemByUid = docState.itemByUid;
@@ -1705,28 +1826,36 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
         .map((paragraph) => normalizeParagraphId(attributeByLocalName(paragraph, 'paraId')))
         .filter(Boolean);
       paragraphIdsByComment.set(item.uid, paragraphIds);
-      paragraphIds.forEach((paragraphId) => commentByParagraphId.set(paragraphId, item));
+      paragraphIds.forEach((id) => commentByParagraphId.set(id, commentByParagraphId.has(id) ? null : item));
       item.replyToUid = '';
       item.replyToId = '';
     });
 
-    const parentByParagraphId = new Map();
+    const parentByParagraphId = new Map(), resolvedById = new Map();
     docState.xmlDocs.forEach((doc, path) => {
       const root = doc && doc.documentElement;
       if (!root || (root.localName !== 'commentsEx' && !/^word\/commentsExtended\d*\.xml$/i.test(path))) return;
       Array.from(doc.getElementsByTagNameNS('*', 'commentEx')).forEach((commentEx) => {
         const paragraphId = normalizeParagraphId(attributeByLocalName(commentEx, 'paraId'));
         const parentId = normalizeParagraphId(attributeByLocalName(commentEx, 'paraIdParent'));
-        if (paragraphId && parentId) parentByParagraphId.set(paragraphId, parentId);
+        if (!paragraphId || !commentByParagraphId.get(paragraphId)) return;
+        if (resolvedById.has(paragraphId)) {
+          resolvedById.set(paragraphId, false);
+          parentByParagraphId.delete(paragraphId);
+          return;
+        }
+        resolvedById.set(paragraphId, /^(1|true|on)$/i.test(attributeByLocalName(commentEx, 'done')));
+        if (parentId) parentByParagraphId.set(paragraphId, parentId);
       });
     });
 
     comments.forEach((item) => {
       const paragraphIds = paragraphIdsByComment.get(item.uid) || [];
+      item.resolved = paragraphIds.some(id => resolvedById.get(id));
       for (const paragraphId of paragraphIds) {
         const parentParagraphId = parentByParagraphId.get(paragraphId);
         const parent = parentParagraphId ? commentByParagraphId.get(parentParagraphId) : null;
-        if (!parent || parent === item) continue;
+        if (!parent || parent === item || parent.xmlPath !== item.xmlPath) continue;
         item.replyToUid = parent.uid;
         item.replyToId = parent.id;
         break;
@@ -2188,7 +2317,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       if (authors.length && !authors.includes(authorFilterValue(item.author, item.authorPresent))) return false;
       if (parts.length && !parts.includes(item.part)) return false;
       if (query) {
-        const haystack = [item.label, item.partLabel, item.author, item.date, item.text, item.on, item.id].join(' ').toLowerCase();
+        const haystack = [reviewLabel(item), item.partLabel, item.author, item.date, item.text, item.on, item.id].join(' ').toLowerCase();
         if (!haystack.includes(query)) return false;
       }
       if (from || to) {
@@ -2225,7 +2354,8 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       const b = right.date ? new Date(right.date).getTime() : Infinity;
       return compareValues(Number.isFinite(a) ? a : Infinity, Number.isFinite(b) ? b : Infinity);
     }
-    if (field === 'pg' || field === 'id' || field === 'order') return compareValues(Number(left[field]) || 0, Number(right[field]) || 0);
+    if (field === 'order') return compareValues(left.reviewOrder, right.reviewOrder);
+    if (field === 'pg' || field === 'id') return compareValues(Number(left[field]) || 0, Number(right[field]) || 0);
     if (field === 'part') return compareValues(left.partLabel, right.partLabel);
     if (field === 'type') return compareValues(left.label, right.label);
     return compareValues(left[field], right[field]);
@@ -2262,6 +2392,9 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     const badgeClass = item.type === 'com' ? 'badge-com' : item.type === 'ins' ? 'badge-ins' : item.type === 'del' ? 'badge-del' : item.type === 'moveFrom' ? 'badge-movefrom' : item.type === 'moveTo' ? 'badge-moveto' : item.type === 'format' ? 'badge-fmt' : 'badge-other';
     const selected = state.selected.has(item.uid);
     const editable = item.canEditText ? 'contenteditable="true"' : 'contenteditable="false" aria-readonly="true"';
+    const thread = item.type === 'com' ? `<div class="cm-thread${item.parentNumber ? ' cm-reply' : ''}">${esc(reviewLabel(item))}</div>` : '';
+    const move = item.type === 'move' ? `<details class="row-details"><summary>Original and destination</summary>${item.moveContexts.map((p,i) =>
+      `<p><strong>${i ? 'To' : 'From'} · page ${esc(i ? item.moveDestination.pg : item.pg)}</strong> ${esc(nodeTextInOrder(p,state.doc))}</p>`).join('')}</details>` : '';
     const reviewedLanguage = item.type === 'com'
       ? `<div class="activity-block"><span class="cell-label">Commented-on language</span><div>${esc(item.on) || '<span class="muted">No matched comment range</span>'}</div></div><div class="activity-block"><span class="cell-label">Comment</span><div class="editable" data-field="text" ${editable} spellcheck="false" aria-label="Comment text for ${escAttr(item.id || item.order)}">${esc(item.text)}</div></div>`
       : `<div class="activity-block"><span class="cell-label">${esc(item.label)} language</span><div class="editable" data-field="text" ${editable} spellcheck="false" aria-label="Reviewed language for ${escAttr(item.label)} ${escAttr(item.id || item.order)}">${esc(item.text)}</div></div>`;
@@ -2269,7 +2402,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       <td class="check-cell"><input type="checkbox" data-field="selected" aria-label="Select ${escAttr(item.label)} ${escAttr(item.id || item.order)}" ${selected ? 'checked' : ''}></td>
       <td data-label="Page">${esc(item.pg || 'Not listed')}</td>
       <td class="type-cell" data-label="Change"><span class="badge ${badgeClass}" title="${escAttr(item.label)}">${esc(item.short)}</span><span class="type-label">${esc(item.label)}</span></td>
-      <td class="activity-cell" data-label="Reviewed language and comment">${reviewedLanguage}<details class="row-details"><summary>Source details</summary><dl><dt>Part</dt><dd>${esc(item.partLabel)}</dd><dt>OOXML ID</dt><dd>${esc(item.fragments ? item.fragments.map(f => f.id || '(none)').join(', ') : item.id || '(none)')}</dd></dl></details></td>
+      <td class="activity-cell" data-label="Reviewed language and comment">${thread}${reviewedLanguage}${move}<details class="row-details"><summary>Source details</summary><dl><dt>Part</dt><dd>${esc(item.partLabel)}</dd><dt>OOXML ID</dt><dd>${esc(item.fragments ? item.fragments.map(f => f.id || '(none)').join(', ') : item.id || '(none)')}</dd></dl></details></td>
       <td data-label="Reviewer name"><input data-field="author" aria-label="Reviewer name for ${escAttr(item.label)} ${escAttr(item.id || item.order)}" value="${escAttr(item.author)}"></td>
       <td data-label="Date and time"><input data-field="date" aria-label="Date for ${escAttr(item.label)} ${escAttr(item.id || item.order)}" type="datetime-local" step="1" value="${escAttr(toLocalInput(item.date))}"><small class="exact-date">${esc(item.date)}</small></td></tr>`;
   }
@@ -4864,7 +4997,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 
   function buildCommentReport() {
     const comments = state.doc.items.filter((item) => item.type === 'com')
-      .slice().sort((left, right) => compareValues(left.order, right.order) || compareValues(left.uid, right.uid));
+      .slice().sort((left, right) => compareValues(left.reviewOrder, right.reviewOrder));
     const numberByUid = new Map(comments.map((item, index) => [item.uid, index + 1]));
     return {
       title: `${state.doc.baseName} comments`,
@@ -4875,7 +5008,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
         readableExportDate(item.date),
         item.pg || '',
         item.replyToUid && numberByUid.has(item.replyToUid) ? `[Comment #${numberByUid.get(item.replyToUid)}]` : truncateCommentContext(item.on),
-        item.text
+        (item.resolved ? '[Resolved] ' : '') + item.text
       ]),
       orientation: 'portrait',
       widths: [650, 1350, 1650, 600, 2800, 3750],
@@ -4928,7 +5061,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
   }
 
   function exportHeader() { return ['Page number', 'Commented-on or redlined language', 'Type of change', 'Commenter name', 'Date/time']; }
-  function exportRow(item) { return [item.pg || '', item.type === 'com' ? item.on : item.text, item.label, item.author, item.date]; }
+  function exportRow(item) { return [item.pg || '', item.type === 'com' ? item.on : item.text, reviewLabel(item), item.author, item.date]; }
 
   function summarySheet(rows, keyFunction) {
     const counts = new Map();
@@ -5124,7 +5257,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       token: state.documentToken, fileName: state.doc.fileName, sourceFile: state.doc.sourceFile,
       count: state.doc.items.length, comments: state.doc.items.filter((i) => i.type === 'com').length,
       redlines: state.doc.items.filter((i) => i.type !== 'com').length,
-      dirty: hasUnsavedChanges(), busy: state.busy, version: state.mutationVersion,
+      dirty: hasUnsavedChanges(), appliedEdits: state.dirty, busy: state.busy, version: state.mutationVersion,
       authors: Array.from(authors.values()), activity: { ...state.workflowActivity },
       downloads: { ...state.workflowDownloads }, canUndo: state.undo.length > 0,
       metadata: { ...state.doc.metadata }
@@ -5214,7 +5347,9 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
       const items = state.doc.items.map((item) => ({
         type: item.type, label: item.label, author: item.author, date: item.date,
         text: item.text, on: item.on, original: originalParagraphText(item),
-        part: item.part, partLabel: item.partLabel, pg: item.pg, replyToId: item.replyToId || ''
+        part: item.part, partLabel: item.partLabel,
+        pg: item.type === 'move' ? item.pg + ' → ' + item.moveDestination.pg : item.pg,
+        commentNumber: item.commentNumber, parentNumber: item.parentNumber, resolved: item.resolved
       }));
       const result = await window.CMReviewSummary.build({
         items, fileName: state.doc.fileName, mainPart: state.doc.mainPart, wNs: state.doc.wNs,
@@ -5253,6 +5388,16 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     isCurrentFile: (file) => Boolean(state.doc && state.doc.sourceFile === file),
     hasUnsavedChanges: () => hasUnsavedChanges(),
     snapshot: () => testSnapshot(),
+    recoveryFile: async () => {
+      requireFile();
+      const name = state.doc.fileName;
+      return new File([await buildDocxBlob()], name, { type: docxMime() });
+    },
+    markRecovered: (file) => {
+      if (!state.doc || state.doc.sourceFile !== file) throw new Error('Document changed.');
+      state.dirty = true;
+      updateDirtyUi();
+    },
     currentDocumentFile: async () => {
       requireFile();
       refreshAfterVisibleCommit(commitVisibleEdits());
@@ -5320,8 +5465,8 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
 })();
 
   </script>
-  <script type="module" src="assets/workbench.js?v=7.7.0"></script>
-  <script type="module" src="assets/email.mjs?v=7.7.0"></script>
+  <script type="module" src="assets/workbench.js?v=7.8.0"></script>
+  <script type="module" src="assets/email.mjs?v=7.8.0"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -5330,7 +5475,7 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
     <div class="brand-mark" aria-hidden="true">CM</div>
     <div>
       <h1>Comment Master</h1>
-      <p>Local document tools <span class="version">v7.7.0</span></p>
+      <p>Local document tools <span class="version">v7.8.0</span></p>
     </div>
   </div>
   <div class="header-actions">
@@ -5885,13 +6030,13 @@ tbody td input { min-width: 140px; min-height: 32px; padding: 5px 7px; font-size
   </section>
 </main>
 
-<dialog id="privacy-dialog" class="workbench-dialog privacy-dialog" aria-labelledby="privacy-title"><div class="dialog-heading"><div><h2 id="privacy-title">Local processing</h2><p>Files stay on this device.</p></div><button class="icon-btn" data-wb-action="close-dialog" type="button" aria-label="Close">×</button></div><div class="dialog-body"><ul class="privacy-points"><li>Document contents are processed in this browser and are not uploaded to Comment Master or a third-party document service.</li><li>Filenames, extracted text, metadata, and document hashes are not transmitted.</li><li>Presets you save remain in this browser for this site and can include reviewer names and dates. Delete them under Saved presets.</li><li>External links found inside documents are listed without being contacted.</li><li>Offline caching stores application code and optional engines, not the documents you open.</li></ul><div class="button-row" style="justify-content:flex-end;margin-top:18px"><button class="btn btn-primary" data-wb-action="close-dialog" type="button">Done</button></div></div></dialog>
+<dialog id="privacy-dialog" class="workbench-dialog privacy-dialog" aria-labelledby="privacy-title"><div class="dialog-heading"><div><h2 id="privacy-title">Local processing</h2><p>Files stay on this device.</p></div><button class="icon-btn" data-wb-action="close-dialog" type="button" aria-label="Close">×</button></div><div class="dialog-body"><ul class="privacy-points"><li>Document contents are processed in this browser and are not uploaded to Comment Master or a third-party document service.</li><li>Filenames, extracted text, metadata, and document hashes are not transmitted.</li><li>Optional Word recovery uses an encrypted draft in this tab for up to 30 minutes after each save. The passphrase stays in memory. Delete the draft under Recovery or clear the workspace.</li><li>Presets you save remain in this browser for this site and can include reviewer names and dates. Delete them under Saved presets.</li><li>External links found inside documents are listed without being contacted.</li><li>Offline caching stores application code and optional engines, not the documents you open.</li></ul><div class="button-row" style="justify-content:flex-end;margin-top:18px"><button class="btn btn-primary" data-wb-action="close-dialog" type="button">Done</button></div></div></dialog>
 
 <dialog id="result-dialog" class="workbench-dialog" aria-labelledby="result-title"><div class="dialog-heading"><div><h2 id="result-title">Result ready</h2><p id="result-subtitle">Review the result and save a new copy.</p></div><button class="icon-btn" data-wb-action="close-dialog" type="button" aria-label="Close">×</button></div><div class="dialog-body"><div id="result-tabs" class="result-tabs" hidden></div><div id="result-navigation" class="button-row result-navigation" hidden><button id="result-prev-change" class="btn btn-light" data-wb-action="result-prev-change" type="button">Previous change</button><output id="result-change-position" aria-live="polite">No textual changes</output><button id="result-next-change" class="btn btn-light" data-wb-action="result-next-change" type="button">Next change</button></div><div id="result-content" class="comparison-preview"></div><div class="button-row" style="justify-content:flex-end;margin-top:14px"><button id="result-secondary-action" class="btn btn-light" type="button" hidden></button><button id="result-download" class="btn btn-primary" type="button">Save result</button></div></div></dialog>
 
 <dialog id="progress-dialog" class="workbench-dialog privacy-dialog" aria-labelledby="progress-title"><div class="dialog-heading"><div><h2 id="progress-title">Working locally</h2><p id="progress-subtitle">Preparing the operation.</p></div></div><div class="dialog-body"><div class="job-progress"><progress id="job-progress" max="100" value="0"></progress><div class="job-progress-row"><span id="job-progress-label">Starting…</span><span id="job-progress-value">0%</span></div></div><div class="button-row" style="justify-content:flex-end;margin-top:16px"><button id="job-cancel" class="btn btn-danger" data-wb-action="cancel-job" type="button">Cancel</button></div></div></dialog>
 
-<footer class="app-footer">Comment Master v7.7.0 · Document processing stays in your browser · <button class="btn btn-light" data-wb-action="privacy" type="button">Privacy</button> · <a href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a></footer>
+<footer class="app-footer">Comment Master v7.8.0 · Document processing stays in your browser · <button class="btn btn-light" data-wb-action="privacy" type="button">Privacy</button> · <a href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a></footer>
 
 </body>
 </html>
