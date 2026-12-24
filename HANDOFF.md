@@ -1,14 +1,14 @@
 # Comment Master Handoff
 
-## Word review 7.8.0 | PRIVATE CANDIDATE | December 23, 2026 ET
+## Word review 7.8.0 | LIVE | December 24, 2026 ET
 
-The public release is still 7.7.0. This candidate builds on Comment-extractor main at 0aa1c28a3426160df1fb0765e50bce9567b297b4. Build cd0dfd609490bab8171f2b56 includes matching Pages assets. The source of truth remains index.html and src/. Use npm run build:pages to regenerate runtime files.
+Release 2543df1 is live on GitHub Pages and the shared Cloudflare host. Build cd0dfd609490bab8171f2b56 includes matching Pages assets. The source of truth remains index.html and src/. Use npm run build:pages to regenerate runtime files.
 
 Named moves in a single story with matching text and attribution share a row with expandable context. Ambiguous, unmatched, or multi-paragraph pairs stay separate. Names and dates apply to every move record. Edit paired move language in Word. Keep raw record IDs for undo and export verification. Document order now threads replies and summary actions use visible comment numbers and resolved status. Laptop date inputs have more room. The unload warning already existed.
 
 Optional encrypted recovery is off by default and covers applied edits for one Word file up to 2 MB. Use a unique passphrase. Unlock after reloading the same tab. Drafts expire after 30 minutes from their last save, with cleanup on the next access for suspended tabs. This feature preserves the edited document and metadata. Undo history and uncommitted text are excluded. See README for deletion and browser behavior.
 
-Passed both legacy suites, all 60 unit tests, five privacy checks and ten targeted Chromium tests, including synthetic move pairs, threaded replies, encrypted recovery and verified Word export. No client document, real Word, or full browser matrix was used. No deployment, signing, Actions cost or public source change. Before publication, run full QA, review the public repository and commit identity, then regenerate and verify the shared Cloudflare utilities package from this exact source. Refresh release pins and verify both public and protected routes.
+Passed both legacy suites, all 60 unit tests, five privacy checks and ten targeted Chromium tests, including synthetic move pairs, threaded replies, encrypted recovery and verified Word export. The shared package passed 46 browser checks and both package tests. The live Pages build ID and the shared editor script matched. Check the add-in separately in desktop Word with a disposable document.
 
 ## Continuous redlines | December 23, 2026 ET
 
